@@ -1,59 +1,40 @@
-# AirSlingshot
+# Air Slingshot
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+Angular i TypeScript za igru u browseru, Express i SQLite za API. Pravila igre, faze rada i podela odgovornosti su u [specifikaciji](air-slingshot-projektni-zadatak.md).
 
-## Development server
+Svi članovi i AI agenti prvo čitaju [AGENTS.md](AGENTS.md), koji definiše vlasništvo nad folderima, ugovore između delova i rad sa granama.
 
-To start a local development server, run:
+## Lokalni razvoj
 
-```bash
-ng serve
+Potreban je Node.js 24 (najmanje 24.15) sa npm-om. SQLite dolazi uz Node kroz `node:sqlite`. Ako koristiš nvm, `nvm install` i `nvm use` učitavaju verziju iz `.nvmrc`.
+
+```sh
+npm ci
+npm run dev
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- Otvori [aplikaciju](http://localhost:4200/). Angular automatski osvežava stranicu pri izmeni fajlova.
+- [Provera API-ja](http://localhost:4200/api/health) prolazi kroz Angular proxy do Expressa na `127.0.0.1:3000` i vraća `{"status":"ok"}` kad server može da izvrši SQLite upit.
+- Express koristi lokalni fajl `.local/scores.sqlite`, koji se kreira pri prvom pokretanju i ignorisan je u Gitu. Postavi `DB_PATH` za drugu putanju.
+- `npm run dev:app` i `npm run dev:api` pokreću samo jedan deo. Posle izmene serverskog koda ponovo pokreni Express. `npm test -- --watch=false` pokreće Angular testove jednom.
 
-## Code scaffolding
+U WebStormu otvori koren repozitorijuma i u podešavanjima za Node.js izaberi Node 24. Iste npm komande možeš pokrenuti iz terminala u IDE-u.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Lokalno pokretanje produkcionog builda
 
-```bash
-ng generate component component-name
+Zaustavi razvojni proces ako već koristi port 3000, zatim pokreni:
+
+```sh
+npm run build
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+[Otvori produkcioni build](http://127.0.0.1:3000/). Express služi Angular i API sa iste adrese. Za `npm start` možeš promeniti port promenljivom `PORT`. Podrazumevana adresa servera je `127.0.0.1`; može se promeniti preko `HOST`.
 
-```bash
-ng generate --help
-```
+## Gde se radi
 
-## Building
+- `src/game/` je Markov deo za simulaciju, Canvas iscrtavanje i kontrolu runde.
+- `src/app/` sadrži Angular ekrane, osim `src/app/scores/`, koji pripada članu za rezultate. `src/server/` je Express kostur sa SQLite konekcijom.
+- `src/protocol.ts` definiše zajednički tip za slanje rezultata.
 
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Trenutno se prikazuje početni Angular ekran. Igra, API za rezultate i offline ponašanje razvijaju se po etapama iz specifikacije. Paket `@angular/service-worker` je instaliran za PWA etapu.

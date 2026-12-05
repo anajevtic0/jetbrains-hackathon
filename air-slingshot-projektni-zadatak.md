@@ -57,9 +57,9 @@ Jedan prelaz za prvi demo izgleda ovako. Agent uđe u domet IntelliJ-a → igra�
 
 | Putanja u repou | Vlasnik | Ugovor |
 |---|---|---|
-| `src/game/` | **Marko** | `createGame(track)`, `setHold(game, held)`, `step(game, dtSeconds)` i `getSnapshot(game)`. Snapshot daje fazu, kameru/poziciju, čvorove, aktivnu kuku, smer i spremnost puštanja, preostale tokene, poene, combo, vreme i aktivne pickupe. Završni snapshot daje metrike runde. |
-| `src/app/` | **Član 2** | Angular komponente za početni ekran, igru, rezultat i rang-listu. Komponenta igre drži Canvas i dodir/tastaturu. Poziva game engine i prikazuje status koji dobije od modula za rezultate. Član 2 održava i `ngsw-config.json` i lokalne assete. |
-| `src/server/` i `src/app/scores.ts` | **Član 3** | Express, SQLite, API i klijentski modul za IndexedDB/sinhronizaciju. UI dobija završni skor odmah, nezavisno od statusa mreže. |
+| `src/game/` | **Marko** | Fizika, staza, Canvas iscrtavanje i kontrola držanja tokom runde. `createGame(track)`, `setHold(game, held)`, `step(game, dtSeconds)` i `getSnapshot(game)` čine osnovu ugovora. Snapshot daje fazu, kameru/poziciju, čvorove, aktivnu kuku, smer i spremnost puštanja, preostale tokene, poene, combo, vreme i aktivne pickupe. Završni snapshot daje metrike runde. |
+| `src/app/`, osim `src/app/scores/` | **Član 2** | Angular komponente za početni ekran, izbor agenta, okvir igre, rezultat i rang-listu. Ekran igre poseduje Canvas element i životni ciklus komponente, a `src/game/` iscrtava sadržaj i obrađuje kontrolu tokom runde. Član 2 održava `ngsw-config.json` i lokalne assete. |
+| `src/server/` i `src/app/scores/` | **Član 3** | Express, SQLite, API i klijentski modul za IndexedDB/sinhronizaciju. UI dobija završni skor odmah, nezavisno od statusa mreže. |
 | `src/protocol.ts` | **Zajednički** | Tipovi za snapshot, payload i odgovor API-ja. Promena ugovora prvo ide na dogovor u timski chat. |
 
 **API ugovor**
@@ -106,15 +106,15 @@ Dodajte ovu specifikaciju u zajednički repo kao `PROJECT_SPEC.md` ili je prilo�
 
 **Marko — fizika**
 
-> Pročitaj specifikaciju i implementiraj G2–G4 za tri probna čvora u `src/game/`. Napravi čistu TypeScript simulaciju sa fiksnim korakom, bez DOM zavisnosti. Omogući da agent u letu uđe u domet, uhvati čvor dok drži dugme i izleti duž tangente kad igrač pusti. Vrati snapshot sa pozicijom, aktivnom kukom i smerom izleta. Pokaži mi kako da proverim oba prelaza između tri čvora.
+> Pročitaj specifikaciju i implementiraj G2–G4 za tri probna čvora u `src/game/`. Napravi čistu TypeScript simulaciju sa fiksnim korakom, bez DOM zavisnosti u fizici. U istom folderu napravi Canvas iscrtavanje i upravljanje držanjem preko dodira i Space. Omogući da agent u letu uđe u domet, uhvati čvor dok drži dugme i izleti duž tangente kad igrač pusti. Vrati snapshot sa pozicijom, aktivnom kukom i smerom izleta. Pokaži mi kako da proverim oba prelaza između tri čvora.
 
 **Član 2 — frontend**
 
-> Napravi početni ekran i Angular komponentu igre u `src/app/`. Komponenta treba da sadrži responzivni Canvas 2D. Za prvi korak koristi probni snapshot prema dogovorenom tipu. Prikaži agente, IDE čvorove, plavu kuku i strelicu za puštanje. Dodir i Space mapiraj na isti `setHold`. Prikaži kako da isprobam pritisak i puštanje na telefonu. Kad engine bude spreman, zameni probne podatke stvarnim snapshotom.
+> Napravi početni ekran, izbor agenta i Angular okvir igre u `src/app/`. Komponenta treba da poseduje responzivni Canvas element i da pozove modul iz `src/game/` za iscrtavanje i kontrolu. Za prvi korak koristi probni snapshot prema dogovorenom tipu. Prikaži rezultat i navigaciju, pa pokaži kako da isprobam prolaz sa probnim podacima na telefonu. Kad engine bude spreman, zameni probne podatke stvarnim snapshotom.
 
 **Član 3 — API i offline rezultati**
 
-> U `src/server/` napravi Express i SQLite za `POST /api/scores` i `GET /api/leaderboard`. Koristi format i statuse iz specifikacije, pa proveri ponovljeni upis istog `runId`, sortiranje i trajnost posle restarta. Kad API prođe, u posebnoj izmeni dodaj `src/app/scores.ts` sa lokalnim čuvanjem završenih rundi i ponovnim slanjem sa istim ID-jem.
+> U `src/server/` napravi Express i SQLite za `POST /api/scores` i `GET /api/leaderboard`. Koristi format i statuse iz specifikacije, pa proveri ponovljeni upis istog `runId`, sortiranje i trajnost posle restarta. Kad API prođe, u posebnoj izmeni dodaj modul u `src/app/scores/` sa lokalnim čuvanjem završenih rundi i ponovnim slanjem sa istim ID-jem.
 
 ## Kako predstavljamo igru
 
