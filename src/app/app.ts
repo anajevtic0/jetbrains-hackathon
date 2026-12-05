@@ -1,12 +1,86 @@
 import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { agents, type AgentId, type RoundResult } from '../game';
+import { GameScreenComponent } from './game-screen';
+
+type Screen = 'home' | 'agents' | 'game' | 'result' | 'leaderboard';
+
+interface AgentOption {
+  id: AgentId;
+  name: string;
+  color: string;
+  speed: number;
+  jump: number;
+  cost: number;
+}
+
+interface DemoScore {
+  nickname: string;
+  agent: string;
+  score: number;
+  combo: number;
+}
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [GameScreenComponent],
   selector: 'app-root',
-  styleUrl: './app.css',
-  templateUrl: './app.html',
+  templateUrl: './app-shell.html',
 })
 export class App {
-  protected readonly title = signal('air-slingshot');
+  protected readonly screen = signal<Screen>('home');
+  protected readonly selectedAgent = signal<AgentId>('gpt');
+  protected readonly result = signal<RoundResult | null>(null);
+  protected readonly agentOptions: AgentOption[] = (Object.keys(agents) as AgentId[]).map((id) => ({
+    id,
+    ...agents[id],
+  }));
+  protected readonly demoScores: DemoScore[] = [
+    { nickname: 'kodee-2741', agent: 'Claude', score: 1840, combo: 7 },
+    { nickname: 'bug-hunter', agent: 'GPT', score: 1520, combo: 5 },
+    { nickname: 'air-runner', agent: 'Gemini', score: 1260, combo: 4 },
+    { nickname: 'pixel-pilot', agent: 'GPT', score: 980, combo: 3 },
+    { nickname: 'fast-build', agent: 'Claude', score: 760, combo: 2 },
+  ];
+
+  protected showAgentSelection(): void {
+    this.screen.set('agents');
+  }
+
+  protected selectAgent(agent: AgentId): void {
+    this.selectedAgent.set(agent);
+  }
+
+  protected startGame(): void {
+    this.result.set(null);
+    this.screen.set('game');
+  }
+
+  protected finishRound(result: RoundResult): void {
+    this.result.set(result);
+    this.screen.set('result');
+  }
+
+  protected showHome(): void {
+    this.screen.set('home');
+  }
+
+  protected showLeaderboard(): void {
+    this.screen.set('leaderboard');
+  }
+
+  protected selectedAgentName(): string {
+    return agents[this.selectedAgent()].name;
+  }
+
+  protected playAgain(): void {
+    this.startGame();
+  }
+
+  protected formatDuration(durationMs: number): string {
+    const seconds = Math.floor(durationMs / 1000);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
+
+  protected formatRank(index: number): string {
+    return String(index + 1).padStart(2, '0');
+  }
 }

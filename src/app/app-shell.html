@@ -1,0 +1,117 @@
+<main class="shell">
+  <header class="topbar">
+    <button class="brand" type="button" aria-label="Air Slingshot — početna" (click)="showHome()">
+      <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span>air<span class="brand-accent">slingshot</span></span>
+    </button>
+    <div class="topbar-right">
+      <span class="connection-state"><span class="connection-dot"></span> LOKALNI DEMO</span>
+      @if (screen() !== 'home') {
+        <button class="icon-button" type="button" aria-label="Nazad na početnu" (click)="showHome()">↗</button>
+      }
+    </div>
+  </header>
+
+  @if (screen() === 'home') {
+    <section class="home-view">
+      <div class="hero-copy">
+        <p class="eyebrow"><span>JETBRAINS</span> · ARCADE EXPERIMENT 001</p>
+        <h1>Leti kroz<br /><span>projekat.</span></h1>
+        <p class="hero-description">Poveži svog AI agenta sa IDE čvorovima. Pravi precizne prelaze, čuvaj tokene i sastavi svoj najbolji niz.</p>
+        <div class="hero-actions">
+          <button class="button button-primary" type="button" (click)="showAgentSelection()">
+            Započni rundu <span aria-hidden="true">↗</span>
+          </button>
+          <button class="button button-quiet" type="button" (click)="showLeaderboard()">
+            <span class="trophy-icon" aria-hidden="true">✳</span> Rekordi
+          </button>
+        </div>
+        <p class="control-hint"><kbd>SPACE</kbd> ili dodir · Drži da se zakačiš. Pusti da poletiš.</p>
+      </div>
+
+      <div class="hero-art" aria-label="Ilustracija AI agenta koji leti između IDE čvorova" role="img">
+        <div class="art-grid"></div>
+        <div class="orbit orbit-outer"></div>
+        <div class="orbit orbit-inner"></div>
+        <div class="flight-path"><span></span><span></span><span></span></div>
+        <div class="ide-node node-intellij"><span>IJ</span><small>IntelliJ</small></div>
+        <div class="ide-node node-pycharm"><span>PY</span><small>PyCharm</small></div>
+        <div class="agent-orb"><span class="agent-visor"></span><span class="agent-glow"></span></div>
+        <div class="art-label label-combo"><span>↗</span> COMBO READY</div>
+        <div class="art-label label-token"><span>◈</span> 100 TOKENS</div>
+        <div class="art-coordinate">x: 02.84 &nbsp; y: 01.12<br />AIR LINK: STABLE</div>
+      </div>
+
+      <div class="home-bottom">
+        <span>01 / 03 <i></i> PRVI PRELAZ</span>
+        <span>BUILT FOR THE CURIOUS <b>✳</b></span>
+      </div>
+    </section>
+  } @else if (screen() === 'agents') {
+    <section class="selection-view view-card">
+      <button class="back-link" type="button" (click)="showHome()">← Početna</button>
+      <p class="eyebrow"><span>KORAK 01</span> · IZABERI AGENTA</p>
+      <h1>Ko će <span>leteti?</span></h1>
+      <p class="section-description">Svaki agent ima svoj ritam. Izaberi saputnika za ovu rundu.</p>
+
+      <div class="agent-grid" role="radiogroup" aria-label="Izbor AI agenta">
+        @for (agent of agentOptions; track agent.id) {
+          <button
+            class="agent-card"
+            [class.selected]="selectedAgent() === agent.id"
+            [style.--agent-color]="agent.color"
+            role="radio"
+            [attr.aria-checked]="selectedAgent() === agent.id"
+            type="button"
+            (click)="selectAgent(agent.id)">
+            <span class="agent-card-top"><span class="agent-avatar">{{ agent.name.slice(0, 2) }}</span><span class="select-indicator">✓</span></span>
+            <strong>{{ agent.name }}</strong>
+            <span class="agent-caption">AI AGENT</span>
+            <span class="agent-stats"><span>RITAM <b>{{ agent.speed }}×</b></span><span>SKOK <b>{{ agent.jump }}×</b></span></span>
+          </button>
+        }
+      </div>
+
+      <div class="selection-footer">
+        <p><span class="mini-spark">✳</span> Izbor se koristi samo za ovu probnu rundu.</p>
+        <button class="button button-primary" type="button" (click)="startGame()">Igraj kao {{ selectedAgentName() }} <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+  } @else if (screen() === 'game') {
+    <app-game-screen [agent]="selectedAgent()" (roundComplete)="finishRound($event)" (leave)="showHome()" />
+  } @else if (screen() === 'result') {
+    <section class="result-view view-card">
+      <p class="eyebrow"><span>RUN COMPLETE</span> · DOBAR LET</p>
+      <h1>Runda je <span>završena.</span></h1>
+      @if (result(); as finalResult) {
+        <div class="result-score"><strong>{{ finalResult.score }}</strong><span>POENA</span></div>
+        <div class="result-stats">
+          <div><span>VREME U IGRI</span><strong>{{ formatDuration(finalResult.durationMs) }}</strong></div>
+          <div><span>NAJBOLJI COMBO</span><strong>×{{ finalResult.bestCombo }}</strong></div>
+          <div><span>UŠTEDA TOKENA U IGRI</span><strong>{{ finalResult.savingsPct }}%</strong></div>
+        </div>
+        <p class="demo-note">Rezultat je prikazan odmah. Čuvanje i sinhronizacija rezultata biće dodati u scores etapi.</p>
+      }
+      <div class="result-actions">
+        <button class="button button-primary" type="button" (click)="playAgain()">Igraj ponovo <span aria-hidden="true">↗</span></button>
+        <button class="button button-quiet" type="button" (click)="showLeaderboard()">Rekordi</button>
+        <button class="text-button" type="button" (click)="showHome()">Na početnu</button>
+      </div>
+    </section>
+  } @else {
+    <section class="leaderboard-view view-card">
+      <button class="back-link" type="button" (click)="showHome()">← Početna</button>
+      <p class="eyebrow"><span>HALL OF FLIGHT</span> · BOOTH DEMO</p>
+      <h1>Tabla <span>rekorda.</span></h1>
+      <p class="section-description">Probni prikaz Top rezultata — prava rang-lista se povezuje u sledećoj etapi.</p>
+      <div class="leaderboard-table" role="table" aria-label="Probni rekordi">
+        <div class="leaderboard-row leaderboard-heading" role="row"><span>#</span><span>IGRAČ</span><span>AGENT</span><span>COMBO</span><span>SKOR</span></div>
+        @for (entry of demoScores; track entry.nickname; let index = $index) {
+          <div class="leaderboard-row" role="row"><span class="rank">{{ formatRank(index) }}</span><strong>{{ entry.nickname }}</strong><span>{{ entry.agent }}</span><span>×{{ entry.combo }}</span><b>{{ entry.score }}</b></div>
+        }
+      </div>
+      <p class="demo-note">Ovo su lokalni primeri, ne podaci sa servera.</p>
+      <button class="button button-primary" type="button" (click)="showAgentSelection()">Pokreni rundu <span aria-hidden="true">→</span></button>
+    </section>
+  }
+</main>

@@ -1,0 +1,37 @@
+<section class="game-view">
+  <header class="game-header">
+    <button class="game-back" type="button" aria-label="Napusti rundu" (click)="leave.emit()">← <span>IZLAZ</span></button>
+    <div class="game-title"><span class="live-dot"></span> RUN IN PROGRESS <b>{{ agentName() }}</b></div>
+    <span class="game-track">TRACK // {{ track.id }}</span>
+  </header>
+
+  <div class="game-hud" aria-live="polite">
+    <div class="hud-stat"><span>VREME</span><strong>{{ remainingTime() }}</strong></div>
+    <div class="hud-stat score-stat"><span>POENI</span><strong>{{ snapshot()?.score ?? 0 }}</strong></div>
+    <div class="hud-stat combo-stat"><span>COMBO</span><strong>×{{ snapshot()?.combo ?? 0 }}</strong></div>
+    <div class="hud-stat token-stat"><span>TOKENI</span><strong>{{ (snapshot()?.tokens ?? 100) | number:'1.0-0' }}<small> / 100</small></strong></div>
+  </div>
+
+  <div class="token-meter" aria-label="Preostali tokeni"><span [style.width]="tokenWidth()"></span></div>
+
+  <div class="canvas-frame">
+    <canvas #canvas aria-label="Igra Air Slingshot. Drži dodir ili Space da skočiš." tabindex="0">
+      Canvas nije podržan u ovom pregledaču.
+    </canvas>
+    @if (paused()) {
+      <div class="game-prompt" aria-live="polite">
+        <span class="prompt-icon">↑</span>
+        <strong>{{ snapshot() ? 'Spreman za nastavak?' : 'Spreman za poletanje?' }}</strong>
+        <span>DRŽI DODIR ILI SPACE DA POLETIŠ</span>
+      </div>
+    }
+    @if (snapshot()?.feedback; as feedback) {
+      <div class="game-feedback">{{ feedback }}</div>
+    }
+  </div>
+
+  <footer class="game-controls">
+    <span><kbd>SPACE</kbd> DRŽI · PUSTI DA SLETIŠ</span>
+    <span>TOUCH READY <i></i></span>
+  </footer>
+</section>
