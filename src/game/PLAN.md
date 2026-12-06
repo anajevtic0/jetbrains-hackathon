@@ -2,13 +2,15 @@
 
 ## Aktuelni demo — runner od 30 sekundi
 
-Agent automatski trči kroz editor koda. Kratak dodir ili Space pokreće skok, a držanje u skoku kači agenta Air zrakom za čvor u dometu. Dok je povezan, agent troši 0,45 tokena/s. Van veze troši 3 tokena/s. PyCharm vraća do 12 tokena, CLion upija jedan udarac, a IntelliJ IDEA povećava brzinu za 30% tokom dve sekunde.
+Agent automatski trči kroz editor koda. Kratak dodir ili Space pokreće skok, a držanje u skoku kači agenta Air zrakom za čvor u dometu. Codex troši 0,45 tokena/s uz vezu i 3 tokena/s van veze. PyCharm vraća do 12 tokena, CLion upija jedan udarac i čuva combo, IntelliJ IDEA povećava brzinu za 30% tokom dve sekunde, a WebStorm četiri sekunde privlači obližnje predmete. Čvorovi i predmeti daju nagradu jednom po rundi.
 
-Preskočena prepreka donosi 50 poena. Air veza donosi 100 × combo, do ×10. Sudar bez štita oduzima 8–10 tokena i do 80–160 poena, zavisno od prepreke, i prekida combo. Gornja putanja koristi platforme. Igrač pušta Air vezu iznad platforme, sleće i može ponovo da skoči sa nje. Runda se završava posle 30 sekundi aktivne igre ili pri praznom rezervoaru.
+Preskočena prepreka donosi 50 poena. Air veza donosi 100 × combo, do ×10. Sudar bez štita oduzima 8–10 tokena i do 80–160 poena, zavisno od prepreke, i prekida combo. Donja putanja ima uspone i udoline. Za gornju putanju igrač pušta Air vezu iznad platforme, sleće i može ponovo da skoči sa nje. Token Cache i Air Shield su pristupačniji na donjoj putanji. Gornja putanja nudi i Git Stash, Context Pack, Breakpoint i Clean Build. Breakpoint usporava simulaciju i sat runde za 45% tokom 2,5 stvarne sekunde. Runda se završava posle 30 sekundi aktivne igre ili pri praznom rezervoaru.
 
-GPT ima osnovne statove, Claude sporije trči i skače više, a Gemini brže trči uz veću potrošnju. Stopa potrošnje oba režima prati izabranog agenta. Ušteda se poredi sa potrošnjom istog agenta van Air veze.
+Codex ima osnovne statove, Claude sporije trči i skače više, a Gemini brže trči uz veću potrošnju. Stopa potrošnje oba režima prati izabranog agenta. Ušteda se poredi sa potrošnjom istog agenta van Air veze.
 
-Pokrenuti `node src/game/demo-server.mjs` i otvoriti lokalni port 4173. Za integraciju s timom dogovoriti ID staze `air-runner-v2`, trajanje, pravila za poene i predaju izabranog agenta iz Angulara. Etape ispod opisuju prvobitni prototip sa orbitama.
+Dok drži kontrolu, agent se kreće po luku oko IDE čvora. Puštanje u zelenom segmentu daje jači izlet, a pogodak bliže centru segmenta povećava domet. Prozor traje oko 180 ms na prvom čvoru i 130 ms na sledećim. Ako igrač ponovo drži i zakači sledeći IDE pre sletanja, dobija dodatne poene za Air lanac. Sletanje, nezaštićen sudar ili promašen čvor prekida lanac.
+
+Pokrenuti `node src/game/demo-server.mjs` i otvoriti lokalni port 4173. Za integraciju s timom dogovoriti ID staze `air-runner-v4`, trajanje, pravila za poene i predaju izabranog agenta iz Angulara. Etape ispod opisuju prvobitni prototip sa orbitama.
 
 Markov deo je sve što se dešava od trenutka kada Angular preda Canvas i izabranog agenta do trenutka kada igra vrati rezultat. Prvi cilj je da igrač na telefonu dva puta zaredom uspešno pusti i ponovo zakači agenta. Tek tada podešavamo celu stazu i bodovanje. Etape prate [projektnu specifikaciju](../../air-slingshot-projektni-zadatak.md) i [podelu vlasništva](../../AGENTS.md).
 
