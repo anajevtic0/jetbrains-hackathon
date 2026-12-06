@@ -263,7 +263,7 @@ describe('Air Slingshot runner', () => {
     expect(game.score).toBe(50);
     advanceTo(game, soloTrack.obstacles[1].x + 10);
     expect(game.score).toBe(0);
-    expect(getSnapshot(game)).toMatchObject({ effect: 'damage', feedback: 'Sudar · −8 tokena · −50 poena' });
+    expect(getSnapshot(game)).toMatchObject({ effect: 'damage', feedback: 'Hit · −8 tokens · −50 points' });
   });
 
   it('završava ranije kad se potroše svi tokeni', () => {

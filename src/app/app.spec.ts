@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { App } from './app';
 
 describe('App', () => {
@@ -15,16 +16,18 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('renders the Air Slingshot home screen', async () => {
+  it('renders the Agent Runner home screen', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.arcade-title')?.textContent).toContain('SLINGSHOT');
+    expect(compiled.querySelector('.arcade-title')?.textContent?.replace(/\u00a0/g, ' ')).toContain('AGENT RUNNER');
+    expect(compiled.querySelector('.arcade-title')?.textContent).toContain('AGENT');
+    expect(compiled.querySelector('.arcade-title')?.textContent).toContain('RUNNER');
     expect(compiled.querySelector('.home-kicker')).toBeNull();
     expect(compiled.querySelector('.home-tagline')).toBeNull();
     expect(compiled.querySelector('.home-meta')).toBeNull();
-    expect(compiled.querySelector('.button-primary')?.textContent).toContain('Započni rundu');
+    expect(compiled.querySelector('.button-primary')?.textContent).toContain('Start a round');
     expect(compiled.querySelector('app-attract-canvas canvas')).not.toBeNull();
     expect(compiled.querySelector('.topbar')).toBeNull();
     expect(compiled.querySelector('.hero-description')).toBeNull();
@@ -83,16 +86,24 @@ describe('App', () => {
     expect(gameScreen?.querySelector('.game-header')).toBeNull();
     expect(hud?.parentElement?.classList.contains('canvas-frame')).toBe(true);
     expect(gameScreen?.querySelectorAll('.game-hud .hud-stat').length).toBe(3);
-    expect(hud?.querySelector('.score-stat')?.textContent).toContain('POENI');
+    expect(hud?.querySelector('.score-stat')?.textContent).toContain('SCORE');
     expect(hud?.querySelector('.combo-stat')?.textContent).toContain('COMBO');
-    expect(hud?.querySelector('.token-stat')?.textContent).toContain('TOKENI');
+    expect(hud?.querySelector('.token-stat')?.textContent).toContain('TOKENS');
     const tokenFuse = gameScreen?.querySelector<HTMLElement>('.token-fuse');
     expect(tokenFuse?.getAttribute('role')).toBe('progressbar');
     expect(tokenFuse?.getAttribute('aria-valuenow')).toBe('100');
-    expect(tokenFuse?.querySelector('span')?.style.width).toBe('100%');
+    expect(tokenFuse?.querySelector('span')?.style.transform).toBe('scaleX(1)');
+
+    const gameScreenComponent = fixture.debugElement.query(By.css('app-game-screen')).componentInstance as {
+      snapshot: { set: (value: { tokens: number }) => void };
+    };
+    gameScreenComponent.snapshot.set({ tokens: 42 });
+    fixture.detectChanges();
+    expect(tokenFuse?.getAttribute('aria-valuenow')).toBe('42');
+    expect(tokenFuse?.querySelector('span')?.style.transform).toBe('scaleX(0.42)');
     expect(gameScreen?.textContent).not.toContain('TOUCH READY');
     expect(gameScreen?.querySelector('.game-controls')).toBeNull();
-    expect(gameScreen?.textContent).not.toContain('DRŽI · PUSTI DA SLETIŠ');
+    expect(gameScreen?.textContent).not.toContain('HOLD · RELEASE TO FLY');
 
     fixture.destroy();
   });

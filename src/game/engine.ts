@@ -332,7 +332,7 @@ function recharge(game: Game, source: string): void {
   const before = game.tokens;
   game.tokens = Math.min(100, before + 12);
   game.tokenGain = game.tokens - before;
-  showFeedback(game, `${source} · +${game.tokenGain.toLocaleString('sr-Latn', { maximumFractionDigits: 1 })} tokena`, 'refill');
+  showFeedback(game, `${source} · +${game.tokenGain.toLocaleString('en-US', { maximumFractionDigits: 1 })} tokens`, 'refill');
 }
 
 function loseCombo(game: Game): void {
@@ -389,13 +389,13 @@ function advanceNodes(game: Game): void {
     recharge(game, 'Token Recharge');
   } else if (node.name === 'CLion') {
     game.shield = true;
-    showFeedback(game, 'Memory Guard · štit spreman', 'shield');
+    showFeedback(game, 'Memory Guard · shield ready', 'shield');
   } else if (node.name === 'IntelliJ IDEA') {
     game.turboSeconds = 2;
     showFeedback(game, `Smart Boost · +${SMART_BOOST_PERCENT}% brzine`, 'turbo');
   } else {
     game.magnetSeconds = 4;
-    showFeedback(game, 'Web Magnet · privlači predmete', 'magnet');
+    showFeedback(game, 'Web Magnet · attracts pickups', 'magnet');
   }
 }
 
@@ -421,25 +421,25 @@ function advancePickups(game: Game, dt: number): void {
         break;
       case 'shield':
         game.shield = true;
-        showFeedback(game, 'Air Shield · štit spreman', 'shield');
+        showFeedback(game, 'Air Shield · shield ready', 'shield');
         break;
       case 'stash':
         game.stashedCombo = game.combo;
-        showFeedback(game, `Git Stash · sačuvan ×${game.combo}`, 'item');
+        showFeedback(game, `Git Stash · combo saved ×${game.combo}`, 'item');
         break;
       case 'context':
         game.contextPack = true;
-        showFeedback(game, 'Context Pack · +25% dometa', 'item');
+        showFeedback(game, 'Context Pack · +25% range', 'item');
         break;
       case 'breakpoint':
         game.breakpointSeconds = 2.5;
-        showFeedback(game, 'Breakpoint · usporenje', 'item');
+        showFeedback(game, 'Breakpoint · slow motion', 'item');
         break;
       case 'build': {
         const index = game.track.obstacles.findIndex((obstacle, index) =>
           obstacle.x > x + PLAYER_WIDTH / 2 && !game.removedObstacles.has(index));
         if (index >= 0) game.removedObstacles.set(index, game.elapsedSeconds);
-        showFeedback(game, 'Clean Build · prepreka uklonjena', 'item');
+        showFeedback(game, 'Clean Build · obstacle cleared', 'item');
         break;
       }
     }
@@ -467,7 +467,7 @@ function advanceObstacles(game: Game): void {
   if (left >= obstacle.x + obstacle.width) {
     if (!game.obstacleHit) {
       game.score += 50;
-      if (game.feedbackUntil <= game.elapsedSeconds) showFeedback(game, '+50 poena', 'clear');
+      if (game.feedbackUntil <= game.elapsedSeconds) showFeedback(game, '+50 points', 'clear');
     }
     game.nextObstacleIndex++;
     game.obstacleHit = false;
@@ -476,7 +476,7 @@ function advanceObstacles(game: Game): void {
     game.obstacleHit = true;
     if (game.shield) {
       game.shield = false;
-      showFeedback(game, 'Štit je upio udarac', 'shield-hit');
+      showFeedback(game, 'Shield absorbed the hit', 'shield-hit');
     } else {
       const tokenLoss = Math.min(game.tokens, obstacle.kind === 'bug' ? 10 : 8);
       const penalty = obstacle.kind === 'barrier' ? 160 : obstacle.kind === 'bug' ? 120 : 80;
@@ -484,14 +484,14 @@ function advanceObstacles(game: Game): void {
       game.tokens = Math.max(0, game.tokens - tokenLoss);
       game.score -= scoreLoss;
       loseCombo(game);
-      showFeedback(game, `Sudar · −${Math.ceil(tokenLoss)} tokena${scoreLoss ? ` · −${scoreLoss} poena` : ''}`, 'damage');
+      showFeedback(game, `Hit · −${Math.ceil(tokenLoss)} tokens${scoreLoss ? ` · −${scoreLoss} points` : ''}`, 'damage');
     }
   }
 }
 
 export function step(game: Game, dtSeconds: number): void {
   if (!Number.isFinite(dtSeconds) || dtSeconds < 0 || dtSeconds > 0.1) {
-    throw new Error('Korak simulacije mora biti između 0 i 0,1 sekundi.');
+    throw new Error('Simulation step must be between 0 and 0.1 seconds.');
   }
   if (game.result || dtSeconds === 0) return;
 

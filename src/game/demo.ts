@@ -6,7 +6,7 @@ const result = document.querySelector<HTMLElement>('#result')!;
 const picker = document.querySelector<HTMLFieldSetElement>('#agents')!;
 const tokenMeter = document.querySelector<HTMLProgressElement>('#token-meter')!;
 const stats = document.querySelector<HTMLElement>('#agent-stats')!;
-const tokenRateFormat = new Intl.NumberFormat('sr-Latn', { maximumFractionDigits: 2 });
+const tokenRateFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const lowTokenThreshold = 20;
 let selected: AgentId = 'gpt';
 const labels = Object.fromEntries(
@@ -47,43 +47,43 @@ function update(game: Game, paused: boolean): void {
   const finished = snapshot.result;
   const seconds = (remaining: number) => `${(Math.ceil(remaining * 10) / 10).toFixed(1)} s`;
   showPower('boost', !finished && snapshot.turboSeconds > 0 ? `» Smart Boost · ${seconds(snapshot.turboSeconds)}` : '');
-  showPower('guard', !finished && snapshot.shield ? '⬡ Štit · 1 udarac' : '');
+  showPower('guard', !finished && snapshot.shield ? '⬡ Shield · 1 hit' : '');
   showPower('magnet', !finished && snapshot.magnetSeconds > 0 ? `∩ Web Magnet · ${seconds(snapshot.magnetSeconds)}` : '');
   const showEvent = snapshot.effect === 'refill' || snapshot.effect === 'shield-hit' || snapshot.effect === 'item';
   setData(labels['power-event'], 'effect', snapshot.effect ?? '');
   showPower('power-event', !finished && showEvent ? snapshot.feedback : '');
-  showPower('chain', !finished && snapshot.swingChain > 0 ? `Air lanac ×${snapshot.swingChain}` : '');
+  showPower('chain', !finished && snapshot.swingChain > 0 ? `Air chain ×${snapshot.swingChain}` : '');
   showPower('item-buffs', finished ? '' : [
-    snapshot.contextPack ? '◎ +25% dometa' : '',
+    snapshot.contextPack ? '◎ +25% range' : '',
     snapshot.stashedCombo !== null ? `↶ ×${snapshot.stashedCombo}` : '',
     snapshot.breakpointSeconds > 0 ? `Ⅱ ${seconds(snapshot.breakpointSeconds)}` : '',
   ].filter(Boolean).join(' · '));
   setHidden(result, !finished);
   setHidden(picker, !finished && snapshot.elapsedSeconds > 0);
   setHidden(button, !finished && !paused);
-  const action = finished ? 'Igraj ponovo' : snapshot.elapsedSeconds > 0 ? 'Nastavi' : 'Igraj';
+  const action = finished ? 'Play again' : snapshot.elapsedSeconds > 0 ? 'Continue' : 'Play';
   if (button.textContent !== action) button.textContent = action;
   if (finished) {
-    show('status', 'Potrošeni su svi tokeni.');
-    show('metrics', `${finished.score} poena · Najbolji combo ×${finished.bestCombo} · ${(finished.durationMs / 1000).toFixed(1)} s · Ušteda preko Air-a ${finished.savingsPct}%`);
+    show('status', 'You ran out of tokens.');
+    show('metrics', `${finished.score} points · Best combo ×${finished.bestCombo} · ${(finished.durationMs / 1000).toFixed(1)} s · Token savings with Air ${finished.savingsPct}%`);
     return;
   }
   if (paused && snapshot.elapsedSeconds > 0) {
-    show('status', 'Runda je pauzirana.');
+    show('status', 'The round is paused.');
     return;
   }
   const effects = [
     snapshot.feedback,
-    snapshot.linkedNode ? 'Air veza · −85% potrošnje' : '',
+    snapshot.linkedNode ? 'Air link · 85% lower token use' : '',
   ].filter(Boolean);
-  show('status', effects.join(' · ') || 'Preskoči prepreke i poveži se sa IDE čvorovima.');
+  show('status', effects.join(' · ') || 'Avoid obstacles and connect to IDE nodes.');
 }
 
 let mounted = mountGame(canvas, soloTrack, update, selected);
 function showAgentStats(): void {
   const { speed, jump, cost } = agents[selected];
   const percent = (value: number) => `${Math.round(value * 100)}%`;
-  stats.textContent = `Brzina ${percent(speed)} · Snaga skoka ${percent(jump)} · Potrošnja ${percent(cost)}`;
+  stats.textContent = `Speed ${percent(speed)} · Jump power ${percent(jump)} · Token use ${percent(cost)}`;
 }
 picker.addEventListener('change', () => {
   const next = picker.querySelector<HTMLInputElement>('input:checked')?.value;

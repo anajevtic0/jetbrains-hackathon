@@ -1,21 +1,21 @@
 <section class="game-view">
   <div class="canvas-frame">
-    <canvas #canvas aria-label="Igra Air Slingshot. Drži dodir ili Space da skočiš." tabindex="0">
-      Canvas nije podržan u ovom pregledaču.
+    <canvas #canvas aria-label="Play Agent Runner. Hold touch or Space to hook onto a node, then release to launch." tabindex="0">
+      Canvas is not supported in this browser.
     </canvas>
     <div class="game-hud" aria-live="polite">
-      <div class="hud-stat score-stat"><span>POENI</span><strong>{{ snapshot()?.score ?? 0 }}</strong></div>
+      <div class="hud-stat score-stat"><span>SCORE</span><strong>{{ snapshot()?.score ?? 0 }}</strong></div>
       <div class="hud-stat combo-stat"><span>COMBO</span><strong>×{{ snapshot()?.combo ?? 0 }}</strong></div>
-      <div class="hud-stat token-stat"><span>TOKENI</span><strong>{{ (snapshot()?.tokens ?? 100) | number:'1.0-0' }}<small> / 100</small></strong></div>
+      <div class="hud-stat token-stat"><span>TOKENS</span><strong>{{ (snapshot()?.tokens ?? 100) | number:'1.0-0' }}<small> / 100</small></strong></div>
     </div>
-    <div class="token-fuse" role="progressbar" aria-label="Preostali tokeni" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="tokenPercentage()">
-      <span [style.width.%]="tokenPercentage()" [class.depleted]="tokenPercentage() === 0"></span>
+    <div class="token-fuse" role="progressbar" aria-label="Remaining tokens" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="tokenPercentage()">
+      <span [style.transform]="'scaleX(' + tokenPercentage() / 100 + ')'" [class.depleted]="tokenPercentage() === 0"></span>
     </div>
     @if (paused()) {
       <div class="game-prompt" aria-live="polite">
         <span class="prompt-icon">↑</span>
-        <strong>{{ snapshot() ? 'Spreman za nastavak?' : 'Spreman za poletanje?' }}</strong>
-        <span>DRŽI DODIR ILI SPACE DA POLETIŠ</span>
+        <strong>{{ snapshot() ? 'Ready to continue?' : 'Ready for takeoff?' }}</strong>
+        <span>HOLD TOUCH OR SPACE TO LAUNCH</span>
       </div>
     }
     @if (snapshot()?.feedback; as feedback) {
@@ -25,7 +25,7 @@
 
   <div class="rotate-prompt" role="status" aria-live="polite">
     <span class="rotate-icon" aria-hidden="true">↻</span>
-    <strong>Okreni telefon</strong>
-    <span>Za najbolji doživljaj igre, rotiraj uređaj u landscape režim.</span>
+    <strong>Rotate your phone</strong>
+    <span>For the best experience, rotate your device to landscape mode.</span>
   </div>
 </section>

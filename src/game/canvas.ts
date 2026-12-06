@@ -539,13 +539,13 @@ function drawAirLabels(
   };
   const torso = { x: game.position.x, y: game.position.y - 23 };
   if (snapshot.perfectRelease || snapshot.perfectActive) {
-    place(torso, 31, snapshot.perfectRelease ? 'PUSTI' : 'PERFECT', palette.roof);
+    place(torso, 31, snapshot.perfectRelease ? 'RELEASE' : 'PERFECT', palette.roof);
   }
   const priority = (node: GameNode) => node === snapshot.linkedNode ? 0 : node === snapshot.nextNode ? 1 : 2;
   for (const node of [...nodes].sort((a, b) => priority(a) - priority(b))) {
     const { label, color, symbol } = idePowers[node.name];
     if (node === snapshot.nextNode && snapshot.catchReady) {
-      place(node, 38, 'ZAKAČI SE', palette.roof, node.name);
+      place(node, 38, 'HOOK IN', palette.roof, node.name);
     } else {
       place(node, 38, node.name, color, `${symbol}  ${label}`);
     }

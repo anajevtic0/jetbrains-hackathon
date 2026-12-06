@@ -86,7 +86,7 @@ describe('EndScreenComponent', () => {
     el.querySelector<HTMLFormElement>('.score-form')!.dispatchEvent(new Event('submit'));
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(el.textContent).toContain('Rezultat je sačuvan na rang-listi.');
+      expect(el.textContent).toContain('Score saved to the leaderboard.');
       expect(el.textContent).toContain('Marko');
       expect(el.textContent).toContain('1900');
       expect(input.disabled).toBe(true);

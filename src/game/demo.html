@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="sr-Latn">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Air Slingshot</title>
+  <title>Agent Runner</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; color: #e4f2f0; background: #090f16; font: 16px system-ui; }
@@ -106,9 +106,9 @@
 </head>
 <body>
   <main>
-    <header><h1>Air Slingshot</h1><button id="start" type="button">Igraj</button></header>
+    <header><h1>Agent Runner</h1><button id="start" type="button">Play</button></header>
     <fieldset id="agents">
-      <legend>Izaberi agenta</legend>
+      <legend>Choose an agent</legend>
       <div class="agent-options">
         <label><input type="radio" name="agent" value="gpt" checked> Codex</label>
         <label><input type="radio" name="agent" value="claude"> Claude</label>
@@ -117,18 +117,18 @@
       <output id="agent-stats"></output>
     </fieldset>
     <dl class="hud">
-      <div class="metric metric--time"><dt>Trajanje</dt><dd id="time">—</dd></div>
+      <div class="metric metric--time"><dt>Time</dt><dd id="time">—</dd></div>
       <div class="metric metric--tokens">
-        <dt>Tokeni <span class="token-warning" role="img" aria-label="Malo tokena">!</span></dt>
+        <dt>Tokens <span class="token-warning" role="img" aria-label="Low tokens">!</span></dt>
         <dd class="token-reading"><span id="tokens">—</span><small id="rate"></small></dd>
-        <dd class="token-bar"><progress id="token-meter" max="100" aria-label="Preostali tokeni"></progress></dd>
+        <dd class="token-bar"><progress id="token-meter" max="100" aria-label="Remaining tokens"></progress></dd>
       </div>
-      <div class="metric metric--score"><dt>Poeni</dt><dd id="score">—</dd></div>
+      <div class="metric metric--score"><dt>Score</dt><dd id="score">—</dd></div>
       <div class="metric metric--combo"><dt>Combo</dt><dd id="combo">—</dd></div>
     </dl>
     <div class="stage">
-      <div class="viewport"><canvas width="1280" height="720" aria-label="Staza kroz editor koda"></canvas></div>
-      <aside class="powers" aria-label="Aktivne moći">
+      <div class="viewport"><canvas width="1280" height="720" aria-label="Track through a code editor"></canvas></div>
+      <aside class="powers" aria-label="Active power-ups">
         <output id="boost" aria-live="off" hidden></output>
         <output id="guard" aria-live="off" hidden></output>
         <output id="magnet" aria-live="off" hidden></output>
@@ -138,8 +138,8 @@
       </aside>
     </div>
     <p id="status" role="status"></p>
-    <section id="result" hidden aria-live="polite"><h2>Kraj runde</h2><p id="metrics"></p></section>
-    <p id="controls">Dodir, klik ili Space za skok. Kad čvor zasvetli i piše „ZAKAČI SE“, pritisni ponovo. Drži za zamah i pusti na zelenom luku.</p>
+    <section id="result" hidden aria-live="polite"><h2>Round complete</h2><p id="metrics"></p></section>
+    <p id="controls">Tap, click, or press Space to jump. When a node lights up and says “HOOK IN,” press again. Hold to swing, then release on the green arc.</p>
     <footer><a href="https://www.jetbrains.com/">Copyright © 2026 JetBrains s.r.o.</a> PyCharm, CLion, IntelliJ IDEA, WebStorm and their logos are trademarks of JetBrains s.r.o.</footer>
   </main>
   <script type="module" src="./demo.js"></script>

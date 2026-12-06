@@ -140,10 +140,10 @@ export class ScoresService implements OnDestroy {
   ): Promise<SubmitOutcome> {
     const nickname = rawNickname.trim();
     if (!nickname) {
-      return { status: 'rejected', error: 'Unesi nadimak pre slanja.' };
+      return { status: 'rejected', error: 'Enter a nickname before submitting.' };
     }
     if (nickname.length > 24) {
-      return { status: 'rejected', error: 'Nadimak može imati najviše 24 karaktera.' };
+      return { status: 'rejected', error: 'Nickname must be 24 characters or fewer.' };
     }
 
     const submission: ScoreSubmission = {
@@ -205,7 +205,7 @@ export class ScoresService implements OnDestroy {
 
       if (response.status === 400 || response.status === 409) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        const error = body?.error ?? 'Rezultat nije prihvaćen.';
+        const error = body?.error ?? 'Score was not accepted.';
         await this.writePendingRecord({ ...record, status: 'rejected', error });
         await this.refreshPendingCount();
         return { status: 'rejected', submission: record.submission, error };

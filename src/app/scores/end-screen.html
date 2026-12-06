@@ -2,16 +2,16 @@
   <div class="end-column end-summary">
     <div class="summary-top">
       <h1 class="savings-headline">
-        Sačuvao si <span>{{ result().savingsPct }}%</span> tokena povezivanjem sa IDE-em.
+        You saved <span>{{ result().savingsPct }}%</span> of your tokens by connecting to an IDE.
       </h1>
       <p class="promo-copy">
-        Aktiviraj besplatnu JetBrains studentsku licencu, poveži prave AI agente sa IDE-om kroz
-        <strong>Air</strong> i sačuvaj još tokena na stvarnim projektima.
+        Get a free JetBrains student license, connect real AI agents to your IDE with
+        <strong>Air</strong>, and save even more tokens on real projects.
       </p>
 
-      <div class="run-metrics" aria-label="Rezultat runde">
+      <div class="run-metrics" aria-label="Round results">
         <div>
-          <span>SKOR</span>
+          <span>SCORE</span>
           <strong class="metric-score">{{ result().score }}</strong>
         </div>
         <div>
@@ -19,7 +19,7 @@
           <strong>×{{ result().bestCombo }}</strong>
         </div>
         <div>
-          <span>VREME</span>
+          <span>TIME</span>
           <strong>{{ formatDuration(result().durationMs) }}</strong>
         </div>
       </div>
@@ -46,24 +46,24 @@
 
     <div class="summary-actions">
       <button class="action-btn action-primary" type="button" (click)="playAgain.emit()">
-        Igraj ponovo <span aria-hidden="true">↗</span>
+        Play again <span aria-hidden="true">↗</span>
       </button>
       <button class="action-btn action-quiet" type="button" (click)="goHome.emit()">
-        Početna
+        Home
       </button>
     </div>
   </div>
 
   <div class="end-column end-leaderboard">
     <form class="score-form" (submit)="submitScore($event)" novalidate>
-      <label class="sr-only" for="player-nickname">Nadimak</label>
+      <label class="sr-only" for="player-nickname">Nickname</label>
       <input
         id="player-nickname"
         class="nickname-input"
         type="text"
         maxlength="24"
         autocomplete="off"
-        placeholder="Unesi nadimak (npr. Kodee-2741)"
+        placeholder="Enter a nickname (e.g. Kodee-2741)"
         [value]="nickname()"
         [disabled]="isLocked()"
         (input)="onNicknameInput($event)" />
@@ -72,32 +72,32 @@
         type="submit"
         [disabled]="isLocked() || submitStatus() === 'submitting'">
         @if (submitStatus() === 'submitting') {
-          Šaljem...
+          Submitting...
         } @else if (submitStatus() === 'synced' || submitStatus() === 'queued') {
-          Poslato ✓
+          Submitted ✓
         } @else {
-          Pošalji skor
+          Submit score
         }
       </button>
     </form>
 
     @if (submitStatus() === 'synced') {
-      <p class="submit-status status-ok" role="status">Rezultat je sačuvan na rang-listi.</p>
+      <p class="submit-status status-ok" role="status">Score saved to the leaderboard.</p>
     } @else if (submitStatus() === 'queued') {
-      <p class="submit-status status-queued" role="status">Sačuvano lokalno — poslaće se čim se vrati mreža.</p>
+      <p class="submit-status status-queued" role="status">Saved locally — it will sync when your connection returns.</p>
     } @else if (submitStatus() === 'rejected' && errorMessage()) {
       <p class="submit-status status-error" role="alert">{{ errorMessage() }}</p>
     }
 
     <div class="lb-card">
       <div class="lb-header">
-        <span class="lb-title">TOP 10 · RANG-LISTA</span>
+        <span class="lb-title">TOP 10 · LEADERBOARD</span>
         <div class="lb-meta">
           <span class="lb-badge" [class.is-live]="scores.source() === 'live'" [class.is-cached]="scores.source() === 'cached'">
             @if (scores.source() === 'live') {
-              UŽIVO
+              LIVE
             } @else if (scores.source() === 'cached') {
-              POSLEDNJI REKORDI
+              LAST SCORES
             } @else {
               OFFLINE
             }
@@ -105,7 +105,7 @@
           <button
             class="refresh-btn"
             type="button"
-            aria-label="Osveži rang-listu"
+            aria-label="Refresh leaderboard"
             [disabled]="scores.loading()"
             (click)="refreshLeaderboard()">
             ↻
@@ -113,7 +113,7 @@
         </div>
       </div>
 
-      <div class="lb-table" role="table" aria-label="Rang-lista igrača">
+      <div class="lb-table" role="table" aria-label="Player leaderboard">
         <div class="lb-row lb-head" role="row">
           <span role="columnheader">#</span>
           <span role="columnheader">NICKNAME</span>
@@ -122,9 +122,9 @@
 
         <div class="lb-body">
           @if (scores.loading() && scores.entries().length === 0) {
-            <div class="lb-empty">Učitavanje rang-liste...</div>
+            <div class="lb-empty">Loading leaderboard...</div>
           } @else if (scores.entries().length === 0) {
-            <div class="lb-empty">Još nema upisanih rezultata. Budi prvi na listi!</div>
+            <div class="lb-empty">No scores yet. Be the first!</div>
           } @else {
             @for (entry of scores.entries(); track entry.runId; let index = $index) {
               <div

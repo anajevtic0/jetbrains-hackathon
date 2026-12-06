@@ -6,16 +6,16 @@
   [class.result-mode]="screen() === 'result'">
   @if (screen() !== 'home' && screen() !== 'result') {
     <header class="topbar">
-      <button class="brand" type="button" aria-label="Air Slingshot — početna" (click)="showHome()">
+      <button class="brand" type="button" aria-label="Agent Runner — home" (click)="showHome()">
         <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span>air<span class="brand-accent">slingshot</span></span>
+        <span>Agent <span class="brand-accent">Runner</span></span>
       </button>
       <div class="topbar-right">
         <span class="connection-state">
           <span class="connection-dot" [class.is-offline]="scores.source() !== 'live'"></span>
-          {{ scores.source() === 'live' ? 'ONLINE' : 'OFFLINE KEŠ' }}
+          {{ scores.source() === 'live' ? 'ONLINE' : 'OFFLINE CACHE' }}
         </span>
-        <button class="icon-button" type="button" aria-label="Nazad na početnu" (click)="showHome()">↗</button>
+        <button class="icon-button" type="button" aria-label="Back to home" (click)="showHome()">↗</button>
       </div>
     </header>
   }
@@ -25,20 +25,20 @@
       <app-attract-canvas aria-hidden="true" />
 
       <div class="hero-copy">
-        <h1 class="arcade-title"><span>AIR</span><strong>SLINGSHOT</strong></h1>
+        <h1 class="arcade-title"><span>AGENT&nbsp;</span><strong>RUNNER</strong></h1>
         <button class="button button-primary home-start" type="button" (click)="showAgentSelection()">
-          <span class="start-light" aria-hidden="true"></span>Započni rundu <span aria-hidden="true">↗</span>
+          <span class="start-light" aria-hidden="true"></span>Start a round <span aria-hidden="true">↗</span>
         </button>
       </div>
     </section>
   } @else if (screen() === 'agents') {
     <section class="selection-view">
-      <div class="agent-grid" role="group" aria-label="Izaberi agenta za rundu">
+      <div class="agent-grid" role="group" aria-label="Choose an agent for the round">
         @for (agent of agentOptions; track agent.id) {
           <button
             class="agent-card"
             [style.--agent-color]="agent.color"
-            [attr.aria-label]="'Igraj kao ' + agent.name"
+            [attr.aria-label]="'Play as ' + agent.name"
             type="button"
             (click)="startGame(agent.id)">
             <app-agent-avatar class="agent-avatar" [agent]="agent.id" [attr.data-agent]="agent.id" aria-hidden="true" />
@@ -58,27 +58,27 @@
     }
   } @else {
     <section class="leaderboard-view view-card">
-      <button class="back-link" type="button" (click)="showHome()">← Početna</button>
+      <button class="back-link" type="button" (click)="showHome()">← Home</button>
       <p class="eyebrow"><span>HALL OF FLIGHT</span> · TOP 10</p>
-      <h1>Tabla <span>rekorda.</span></h1>
+      <h1>Leaderboard<span>.</span></h1>
       <p class="section-description">
         @if (scores.source() === 'cached') {
-          Poslednji dostupni rekordi (offline keš).
+          Last available leaderboard (offline cache).
         } @else if (scores.source() === 'empty') {
-          Rekordi će biti dostupni čim se upiše prvi rezultat ili se vrati veza.
+          The leaderboard will be available when the first score is posted or your connection returns.
         } @else {
-          Najboljih 10 rezultata sa aktivne table.
+          Top 10 scores for the active board.
         }
       </p>
-      <div class="leaderboard-table" role="table" aria-label="Rekordi">
+      <div class="leaderboard-table" role="table" aria-label="Leaderboard">
         <div class="leaderboard-row leaderboard-heading" role="row"><span>#</span><span>NICKNAME</span><span>SCORE</span></div>
         @for (entry of scores.entries(); track entry.runId; let index = $index) {
           <div class="leaderboard-row" role="row"><span class="rank">{{ formatRank(index) }}</span><strong>{{ entry.nickname }}</strong><b>{{ entry.score }}</b></div>
         } @empty {
-          <div class="leaderboard-empty">Još nema upisanih rezultata.</div>
+          <div class="leaderboard-empty">No scores have been posted yet.</div>
         }
       </div>
-      <button class="button button-primary" type="button" (click)="showAgentSelection()">Pokreni rundu <span aria-hidden="true">→</span></button>
+      <button class="button button-primary" type="button" (click)="showAgentSelection()">Start a round <span aria-hidden="true">→</span></button>
     </section>
   }
 </main>
