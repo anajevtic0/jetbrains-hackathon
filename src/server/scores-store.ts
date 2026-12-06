@@ -95,8 +95,8 @@ function validateSubmission(payload: unknown): { ok: true; value: ScoreSubmissio
   }
 
   const savingsPct = payload['savingsPct'];
-  if (typeof savingsPct !== 'number' || !Number.isInteger(savingsPct) || savingsPct < 0 || savingsPct > 85) {
-    return { ok: false, error: 'savingsPct must be an integer between 0 and 85.' };
+  if (typeof savingsPct !== 'number' || !Number.isInteger(savingsPct) || savingsPct < 0 || savingsPct > 100) {
+    return { ok: false, error: 'savingsPct must be an integer between 0 and 100.' };
   }
 
   return {

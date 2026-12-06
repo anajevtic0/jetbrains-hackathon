@@ -50,7 +50,7 @@ describe('Scores API', () => {
       assert.equal(health.status, 200);
       assert.deepEqual(await health.json(), { status: 'ok' });
 
-      const payload = makeSubmission({ nickname: '  Marko  ', score: 2450 });
+      const payload = makeSubmission({ nickname: '  Marko  ', score: 2450, savingsPct: 100 });
 
       const first = await fetch(`${baseUrl}/api/scores`, {
         method: 'POST',
@@ -88,7 +88,7 @@ describe('Scores API', () => {
         makeSubmission({ score: -1 }),
         makeSubmission({ bestCombo: 11 }),
         makeSubmission({ durationMs: 0 }),
-        makeSubmission({ savingsPct: 86 }),
+        makeSubmission({ savingsPct: 101 }),
       ];
 
       for (const invalid of invalidList) {

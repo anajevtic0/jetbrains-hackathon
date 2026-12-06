@@ -4,7 +4,7 @@
   [class.agent-mode]="screen() === 'agents'"
   [class.game-mode]="screen() === 'game'"
   [class.result-mode]="screen() === 'result'">
-  @if (screen() !== 'home') {
+  @if (screen() !== 'home' && screen() !== 'result') {
     <header class="topbar">
       <button class="brand" type="button" aria-label="Air Slingshot — početna" (click)="showHome()">
         <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>

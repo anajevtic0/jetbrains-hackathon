@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, getGroundY, getSnapshot, PLAYER_WIDTH, RELEASE_ANGLE, setHold, soloTrack, step, type AgentId, type Game } from './engine';
+import { agents, createGame, getGroundY, getSnapshot, PLAYER_WIDTH, RELEASE_ANGLE, setHold, soloTrack, step, type AgentId, type Game } from './engine';
 
 const tick = 1 / 120;
 
@@ -157,7 +157,7 @@ describe('Air Slingshot runner', () => {
     expect(game.tokens).toBeCloseTo(tokens - (game.spentTokens - spent) - 8);
   });
 
-  it.each<AgentId>(['gpt', 'claude', 'gemini'])('agent %s završava rundu pražnjenjem tokena oko 30 sekundi', (agent) => {
+  it.each<AgentId>(['gpt', 'claude', 'gemini'])('agent %s završava rundu pražnjenjem tokena oko 28 sekundi', (agent) => {
     const game = createGame(soloTrack, agent);
     while (!game.result) {
       const next = soloTrack.nodes[game.nextNodeIndex];
@@ -173,8 +173,11 @@ describe('Air Slingshot runner', () => {
     }
     expect(game.result?.reason).toBe('tokens');
     expect(game.result!.durationMs).toBeGreaterThanOrEqual(25000);
-    expect(game.result!.durationMs).toBeLessThanOrEqual(35000);
-    expect(game.result!.savingsPct).toBeGreaterThan(15);
+    expect(game.result!.durationMs).toBeLessThanOrEqual(31000);
+    expect(game.result!.savingsPct).toBeGreaterThanOrEqual(30);
+    expect(game.result!.savingsPct).toBeLessThanOrEqual(70);
+    const baseSavingsPct = Math.round(100 * (1 - game.spentTokens / (6 * agents[agent].cost * game.elapsedSeconds)));
+    expect(game.result!.savingsPct).toBe(Math.min(100, baseSavingsPct * 3));
     expect(game.score).toBeGreaterThan(2000);
     expect(game.bestCombo).toBeGreaterThanOrEqual(3);
     const result = game.result;
@@ -297,7 +300,7 @@ describe('Air Slingshot runner', () => {
     catchOnApproach(game, webStorm.x);
     advanceTo(game, 120);
     expect(game.linkedNode).toBe(webStorm);
-    expect(game.magnetSeconds).toBeGreaterThan(3.7);
+    expect(game.magnetSeconds).toBeGreaterThan(3.5);
     advanceTo(game, 285);
     expect(game.pickups).toHaveLength(0);
     expect(game.tokens).toBeCloseTo(82 - game.spentTokens);

@@ -130,6 +130,8 @@ describe('App', () => {
 
       const el = fixture.nativeElement as HTMLElement;
       expect(el.querySelector('app-end-screen')).not.toBeNull();
+      expect(el.querySelector('.topbar')).toBeNull();
+      expect(el.textContent).not.toContain('RUN COMPLETE');
       expect(el.querySelectorAll('.end-column').length).toBe(2);
       expect(el.textContent).toContain('52%');
       expect(el.querySelector<HTMLAnchorElement>('.student-cta')?.href).toContain('jetbrains.com/academy/student-pack');

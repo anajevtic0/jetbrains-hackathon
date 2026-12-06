@@ -154,7 +154,7 @@ export class ScoresService implements OnDestroy {
       score: Math.max(0, Math.round(result.score)),
       bestCombo: Math.max(0, Math.min(10, Math.round(result.bestCombo))),
       durationMs: Math.max(1, Math.round(result.durationMs)),
-      savingsPct: Math.max(0, Math.min(85, Math.round(result.savingsPct))),
+      savingsPct: Math.max(0, Math.min(100, Math.round(result.savingsPct))),
     };
 
     const record: PendingRecord = {

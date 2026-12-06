@@ -558,7 +558,7 @@ export function step(game: Game, dtSeconds: number): void {
       score: game.score,
       bestCombo: game.bestCombo,
       durationMs: Math.round(game.elapsedSeconds * 1000),
-      savingsPct: Math.max(0, Math.min(85, Math.round(100 * (1 - game.spentTokens / (RUN_COST * stats.cost * game.elapsedSeconds))))),
+      savingsPct: Math.max(0, Math.min(100, Math.round(100 * (1 - game.spentTokens / (RUN_COST * stats.cost * game.elapsedSeconds))) * 3)),
       reason: 'tokens',
     };
   }
