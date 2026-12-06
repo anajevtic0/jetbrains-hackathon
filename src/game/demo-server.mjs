@@ -11,7 +11,7 @@ const result = await build({
 });
 const javascript = result.outputFiles[0].contents;
 const port = 4173;
-const icons = new Map(await Promise.all(['pycharm', 'clion', 'intellij-idea'].map(async (id) => [
+const icons = new Map(await Promise.all(['pycharm', 'clion', 'intellij-idea', 'webstorm'].map(async (id) => [
   `/icons/${id}.svg`, await readFile(new URL(`./icons/${id}.svg`, import.meta.url)),
 ])));
 

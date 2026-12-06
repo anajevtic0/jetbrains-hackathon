@@ -1,12 +1,44 @@
-import { agents, createGame, getSnapshot, idePowers, PLAYER_HEIGHT, setHold, step, type AgentId, type Game, type GameTrack, type IdeName } from './engine';
+import {
+  createGame, getGroundY, getObstacleBounds, getReleaseWindow, getSnapshot, idePowers, itemStyles,
+  MAGNET_RANGE, PLAYER_HEIGHT, RELEASE_ANGLE, setHold, step,
+  type AgentId, type Game, type GameNode, type GameSnapshot, type GameTrack, type IdeName,
+  type Obstacle, type Pickup, type Platform, type Vec2,
+} from './engine';
+import { backdropGround, getBackdropLayers } from './backdrop';
+import { drawAgentSprite, getAgentFrame } from './agent-art';
 
 const STEP_SECONDS = 1 / 120;
+const BUFFER_WIDTH = 1280;
+const BUFFER_HEIGHT = 720;
 const VIEW_HEIGHT = 420;
+const palette = {
+  sky: '#071318',
+  metal: '#142c32',
+  shadow: '#0a1b20',
+  seam: '#285057',
+  roof: '#83f52b',
+  roofShade: '#386e24',
+  air: '#33e9ff',
+  hazard: '#ff416c',
+  hazardShade: '#63243c',
+  token: '#ffc857',
+  shell: '#d9f7ef',
+};
+const effectColors = {
+  damage: palette.hazard,
+  refill: palette.token,
+  shield: palette.air,
+  'shield-hit': '#81fff5',
+  turbo: '#ff73aa',
+  magnet: '#72b8ff',
+  item: '#cfabff',
+};
 
 const iconPaths = {
   PyCharm: 'pycharm.svg',
   CLion: 'clion.svg',
   'IntelliJ IDEA': 'intellij-idea.svg',
+  WebStorm: 'webstorm.svg',
 } satisfies Record<IdeName, string>;
 
 const icons = new Map<IdeName, HTMLImageElement>();
@@ -20,103 +52,235 @@ function getIcon(name: IdeName): HTMLImageElement {
   return icon;
 }
 
-const code = [
-  ['export', ' function compile(project) {'],
-  ['  const', ' agent = air.connect(project);'],
-  ['  if', ' (agent.isReady()) {'],
-  ['    await', ' agent.run();'],
-  ['  }', ''],
-  ['  return', ' project.build();'],
-  ['}', ''],
-  ['//', ' TODO: clear the next breakpoint'],
-];
-
-function drawEditor(ctx: CanvasRenderingContext2D, width: number, ground: number, camera: number): void {
-  const background = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
-  const sector = Math.floor((camera + width * 0.23) / 3670) % 3;
-  const palette = ['#262051', '#173f45', '#42254e'];
-  background.addColorStop(0, '#11152c');
-  background.addColorStop(1, palette[sector]);
-  ctx.fillStyle = background;
-  ctx.fillRect(0, 0, width, VIEW_HEIGHT);
-
-  for (const [layer, velocity] of [0.2, 0.46].entries()) {
-    const spacing = 132;
-    const offset = camera * velocity;
-    const first = Math.floor(offset / spacing);
-    const skyline = ['#9294ff22', '#668bdf25'][layer];
-    for (let i = first - 1; i < first + width / spacing + 2; i++) {
-      const x = i * spacing - offset;
-      const height = 45 + ((i * i * 31 + layer * 52) % 105);
-      const y = ground - height;
-      ctx.fillStyle = skyline;
-      ctx.beginPath();
-      ctx.moveTo(x, ground);
-      ctx.lineTo(x, y + 25);
-      ctx.lineTo(x + 28, y);
-      ctx.lineTo(x + 102, y);
-      ctx.lineTo(x + 116, y + 16);
-      ctx.lineTo(x + 116, ground);
-      ctx.fill();
-      ctx.fillStyle = '#78dbff35';
-      for (let row = y + 30; row < ground - 9; row += 13) {
-        ctx.fillRect(x + 23, row, 35 + (i * i % 43), 2);
+function drawBackdrop(
+  ctx: CanvasRenderingContext2D, width: number, ground: number, camera: number, cameraY: number, time: number,
+): void {
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  for (const { tile, scrollX, scrollY, lamps } of getBackdropLayers(ctx.canvas.ownerDocument, palette.sky)) {
+    const offset = Math.round(camera * scrollX);
+    // A positive remainder keeps the same tile in view when the camera starts left of zero.
+    const wrapped = ((offset % tile.width) + tile.width) % tile.width;
+    const y = scrollY === 0 ? 0 : Math.round(ground - backdropGround - cameraY * scrollY);
+    for (let x = -wrapped; x < width; x += tile.width) {
+      ctx.drawImage(tile, x, y);
+      for (const lamp of lamps) {
+        ctx.fillStyle = (time + lamp.x / 180) % 3 < 0.6 ? '#587257' : '#334a42';
+        ctx.fillRect(x + lamp.x, y + lamp.y - 2, 2, 2);
       }
     }
   }
+  ctx.restore();
+}
 
-  ctx.fillStyle = '#1f2433';
-  ctx.fillRect(0, 0, width, 31);
-  ctx.fillStyle = '#242a3a';
-  ctx.fillRect(0, 0, 36, ground);
-  ctx.fillStyle = '#555f7b';
-  ctx.font = '12px ui-monospace, monospace';
-  ctx.textAlign = 'left';
-  ctx.fillText('TS   agent.ts', 50, 20);
-  ctx.fillStyle = '#9a86ff';
-  ctx.fillRect(42, 29, 112, 2);
+function fillShape(ctx: CanvasRenderingContext2D, color: string, points: readonly (readonly [number, number])[]): void {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(...points[0]);
+  for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+  ctx.closePath();
+  ctx.fill();
+}
 
-  const tile = 365;
-  const parallax = camera * 0.24;
-  for (let x = 52 - (parallax % tile); x < width; x += tile) {
-    code.forEach(([keyword, line], index) => {
-      const y = 62 + index * 34;
-      ctx.font = '12px ui-monospace, monospace';
-      ctx.fillStyle = '#887da8';
-      ctx.fillText(keyword, x, y);
-      ctx.fillStyle = '#5d6985';
-      ctx.fillText(line, x + ctx.measureText(keyword).width, y);
-    });
-  }
-
-  ctx.fillStyle = '#272d3e';
-  ctx.fillRect(0, 31, 36, ground - 31);
-  ctx.textAlign = 'center';
-  ctx.font = '11px ui-monospace, monospace';
-  ctx.fillStyle = '#7c87a3';
-  code.forEach((_, index) => ctx.fillText(String(index + 1).padStart(2, '0'), 18, 62 + index * 34));
-
-  ctx.fillStyle = '#10141f';
-  ctx.fillRect(0, ground, width, VIEW_HEIGHT - ground);
-  ctx.fillStyle = '#a898ff';
-  ctx.fillRect(0, ground, width, 2);
-  ctx.fillStyle = '#2b3350';
-  for (let x = -(camera % 28); x < width; x += 28) {
-    ctx.fillRect(x, ground + 16, 14, 2);
+// A square service panel. The enclosing roof clips the pattern at its ends.
+function drawRoofTile(ctx: CanvasRenderingContext2D, x: number, y: number, column: number): void {
+  const variant = ((column % 4) + 4) % 4;
+  ctx.fillStyle = palette.shadow;
+  ctx.fillRect(x, y, 48, 48);
+  ctx.fillStyle = variant % 2 ? '#1c3439' : '#223c41';
+  ctx.fillRect(x + 2, y + 2, 44, 44);
+  ctx.fillStyle = '#36545a';
+  ctx.fillRect(x + 2, y + 2, 44, 2);
+  ctx.fillRect(x + 3, y + 4, 2, 39);
+  ctx.fillStyle = '#101f25';
+  ctx.fillRect(x + 7, y + 6, 3, 3);
+  ctx.fillRect(x + 38, y + 38, 3, 3);
+  if (variant === 0) {
+    ctx.fillRect(x + 10, y + 11, 29, 24);
+    ctx.fillStyle = '#456268';
+    for (let slat = 0; slat < 5; slat++) ctx.fillRect(x + 13, y + 13 + slat * 4, 23, 2);
+  } else if (variant === 2) {
+    ctx.fillRect(x + 10, y + 12, 28, 12);
+    ctx.fillStyle = '#d09a48';
+    ctx.fillRect(x + 13, y + 15, 10, 5);
+    ctx.fillRect(x + 26, y + 15, 8, 5);
+    ctx.fillStyle = '#f4cc71';
+    ctx.fillRect(x + 13, y + 15, 10, 2);
+  } else {
+    ctx.fillRect(x + 9, y + 18, 28, 7);
+    ctx.fillRect(x + 31, y + 19, 6, 19);
+    ctx.fillStyle = '#4a6465';
+    ctx.fillRect(x + 9, y + 18, 26, 2);
+    ctx.fillRect(x + 32, y + 20, 2, 16);
+    ctx.fillRect(x + 15, y + 16, 4, 10);
   }
 }
 
-function drawAgent(ctx: CanvasRenderingContext2D, game: Game): void {
+function drawTerrain(ctx: CanvasRenderingContext2D, track: GameTrack, camera: number, width: number): void {
+  const edge = [
+    { x: camera, y: getGroundY(track, camera) },
+    ...(track.terrain ?? []).filter(point => point.x > camera && point.x < camera + width),
+    { x: camera + width, y: getGroundY(track, camera + width) },
+  ];
+  const base = Math.max(VIEW_HEIGHT, ...edge.map(point => point.y)) + 1;
+  ctx.beginPath();
+  ctx.moveTo(camera, base);
+  for (const { x, y } of edge) ctx.lineTo(x, y);
+  ctx.lineTo(camera + width, base);
+  ctx.closePath();
+  ctx.fillStyle = palette.metal;
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  for (let x = Math.floor(camera / 48) * 48; x < camera + width; x += 48) {
+    const top = Math.min(getGroundY(track, x), getGroundY(track, x + 48));
+    for (let y = top + 8, row = 0; y < base; y += 48, row++) {
+      drawRoofTile(ctx, x, y, x / 48 + row);
+    }
+  }
+  // Uprights frame the short risers underneath the walking surface.
+  for (const point of track.terrain ?? []) {
+    if (point.x < camera || point.x > camera + width) continue;
+    ctx.fillStyle = palette.shadow;
+    ctx.fillRect(point.x, point.y + 8, 5, base - point.y - 8);
+  }
+
+  const cap = [[12, palette.shadow, 6], [6, palette.seam, 8], [3, palette.roofShade, 4], [0, palette.roof, 5]] as const;
+  for (const [depth, color, weight] of cap) {
+    ctx.beginPath();
+    ctx.moveTo(edge[0].x, edge[0].y + depth);
+    for (let i = 1; i < edge.length; i++) ctx.lineTo(edge[i].x, edge[i].y + depth);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = weight;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawPlatform(ctx: CanvasRenderingContext2D, { x, y, width }: Platform, track: GameTrack): void {
+  const right = x + width;
+  let floor = Math.min(getGroundY(track, x), getGroundY(track, right));
+  for (const point of track.terrain ?? []) {
+    if (point.x > x && point.x < right) floor = Math.min(floor, point.y);
+  }
+  // Leave the lower runner's headroom visible beneath each one-way platform.
+  const depth = Math.max(5, Math.min(40, floor - y - PLAYER_HEIGHT - 3));
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, width, depth);
+  ctx.clip();
+  ctx.fillStyle = palette.shadow;
+  ctx.fillRect(x, y, width, depth);
+  for (let offset = 0; offset < width; offset += 48) {
+    drawRoofTile(ctx, x + offset, y + 5, Math.floor((x + offset) / 48));
+  }
+  ctx.fillStyle = palette.shadow;
+  ctx.fillRect(x, y + depth - 4, width, 4);
+  for (const end of [x, right - 5]) {
+    ctx.fillStyle = '#456168';
+    ctx.fillRect(end, y + 4, 5, depth - 6);
+    ctx.fillStyle = palette.shadow;
+    ctx.fillRect(end + 1, y + 9, 2, 3);
+  }
+  ctx.fillStyle = palette.roofShade;
+  ctx.fillRect(x, y + 2, width, 3);
+  ctx.fillStyle = palette.roof;
+  ctx.fillRect(x, y, width, 2);
+  ctx.restore();
+}
+
+function drawObstacle(ctx: CanvasRenderingContext2D, obstacle: Obstacle, top: number, bottom: number): void {
+  ctx.save();
+  ctx.translate(obstacle.x, top);
+  ctx.scale(obstacle.width / 64, (bottom - top) / 48);
+  const edge = '#ff9cae';
+  switch (obstacle.kind) {
+    case 'bug':
+      fillShape(ctx, palette.hazard, [[0, 44], [4, 29], [11, 25], [11, 17], [17, 10],
+        [47, 10], [53, 17], [53, 25], [60, 29], [64, 44], [58, 48], [52, 35],
+        [47, 43], [17, 43], [12, 35], [6, 48]]);
+      fillShape(ctx, palette.hazardShade, [[14, 10], [10, 5], [6, 5], [6, 0], [14, 0], [21, 10]]);
+      fillShape(ctx, palette.hazardShade, [[43, 10], [50, 0], [58, 0], [58, 5], [54, 5], [50, 10]]);
+      ctx.fillStyle = edge;
+      ctx.fillRect(7, 0, 6, 3);
+      ctx.fillRect(51, 0, 6, 3);
+      ctx.fillRect(18, 11, 28, 3);
+      fillShape(ctx, '#2b1722', [[16, 20], [21, 16], [43, 16], [48, 20], [48, 33],
+        [43, 38], [21, 38], [16, 33]]);
+      fillShape(ctx, edge, [[20, 22], [29, 26], [29, 31], [24, 31], [24, 28], [20, 27]]);
+      fillShape(ctx, edge, [[44, 22], [35, 26], [35, 31], [40, 31], [40, 28], [44, 27]]);
+      break;
+    case 'barrier':
+      ctx.fillStyle = '#2b1722';
+      ctx.fillRect(7, 7, 50, 35);
+      ctx.fillStyle = palette.hazardShade;
+      ctx.fillRect(9, 13, 46, 23);
+      for (const x of [13, 24, 35]) {
+        fillShape(ctx, palette.hazard, [[x, 34], [x + 10, 15], [x + 16, 15], [x + 6, 34]]);
+      }
+      for (const x of [0, 54]) {
+        fillShape(ctx, palette.hazard, [[x, 4], [x + 3, 0], [x + 8, 0], [x + 10, 4],
+          [x + 10, 48], [x, 48]]);
+        ctx.fillStyle = edge;
+        ctx.fillRect(x + 2, 6, 5, 4);
+        ctx.fillStyle = palette.hazardShade;
+        ctx.fillRect(x + 3, 13, 4, 28);
+      }
+      break;
+    default: {
+      const count = Math.ceil(obstacle.width / 24);
+      const pitch = 64 / count;
+      for (let i = 0; i < count; i++) {
+        const x = i * pitch;
+        fillShape(ctx, palette.hazard, [[x, 43], [x + pitch * 0.27, 17], [x + pitch * 0.49, 0],
+          [x + pitch * 0.55, 0], [x + pitch * 0.75, 17], [x + pitch, 43]]);
+        fillShape(ctx, palette.hazardShade, [[x + pitch * 0.52, 8], [x + pitch * 0.89, 43],
+          [x + pitch * 0.53, 43]]);
+        fillShape(ctx, edge, [[x + pitch * 0.49, 1], [x + pitch * 0.35, 22],
+          [x + pitch * 0.24, 29], [x + pitch * 0.42, 7]]);
+      }
+      ctx.fillStyle = palette.hazardShade;
+      ctx.fillRect(0, 43, 64, 5);
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, 43, 64, 1);
+    }
+  }
+  ctx.restore();
+}
+
+const pickupIcons: Record<Pickup['kind'], readonly string[]> = {
+  cache:      ['....###', '...###.', '..###..', '.#####.', '...##..', '..##...', '..#....'],
+  shield:     ['..###..', '##...##', '#.....#', '#.....#', '.#...#.', '..#.#..', '...#...'],
+  stash:      ['..#....', '.#.....', '######.', '......#', '#.....#', '#....#.', '#####..'],
+  context:    ['..###..', '.#...#.', '#.....#', '#..#..#', '#.....#', '.#...#.', '..###..'],
+  breakpoint: ['.......', '.##.##.', '.##.##.', '.##.##.', '.##.##.', '.##.##.', '.......'],
+  build:      ['...#...', '...#...', '..###..', '#######', '..###..', '...#...', '...#...'],
+};
+
+function drawPickup(ctx: CanvasRenderingContext2D, { x, y, kind }: Pickup): void {
+  const color = kind === 'cache' ? palette.token : itemStyles[kind].color;
+  fillShape(ctx, color, [[x - 15, y - 8], [x - 10, y - 13], [x + 10, y - 13], [x + 15, y - 8],
+    [x + 15, y + 8], [x + 10, y + 13], [x - 10, y + 13], [x - 15, y + 8]]);
+  fillShape(ctx, palette.shadow, [[x - 13, y - 7], [x - 9, y - 11], [x + 9, y - 11], [x + 13, y - 7],
+    [x + 13, y + 7], [x + 9, y + 11], [x - 9, y + 11], [x - 13, y + 7]]);
+  ctx.fillStyle = color;
+  pickupIcons[kind].forEach((row, py) => {
+    for (let px = 0; px < row.length; px++) {
+      if (row[px] === '#') ctx.fillRect(x - 7 + px * 2, y - 7 + py * 2, 2, 2);
+    }
+  });
+}
+
+type AgentFrame = ReturnType<typeof getAgentFrame>;
+
+function drawAgent(ctx: CanvasRenderingContext2D, game: Game, frame: AgentFrame): void {
   const { x, y } = game.position;
-  const stride = game.position.x / 18;
-  const color = agents[game.agent].color;
-  const inAir = !game.grounded;
   ctx.save();
   ctx.translate(x, y);
 
   if (game.turboSeconds > 0) {
-    ctx.strokeStyle = '#ffd289';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ff73aa';
+    ctx.lineWidth = 3;
     for (let i = 0; i < 6; i++) {
       const offset = (game.position.x + i * 17) % 90;
       ctx.beginPath();
@@ -126,171 +290,441 @@ function drawAgent(ctx: CanvasRenderingContext2D, game: Game): void {
     }
   }
   if (game.shield) {
-    ctx.strokeStyle = '#60e4db';
-    ctx.fillStyle = '#60e4db20';
+    ctx.strokeStyle = palette.air;
+    ctx.fillStyle = `${palette.air}20`;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(0, -25, 24, 31, 0, 0, Math.PI * 2);
+    for (let i = 0; i < 6; i++) {
+      const angle = Math.PI * (i - 0.5) / 3;
+      const pointX = Math.cos(angle) * 30;
+      const pointY = -26 + Math.sin(angle) * 34;
+      if (i === 0) ctx.moveTo(pointX, pointY);
+      else ctx.lineTo(pointX, pointY);
+    }
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
   }
 
-  const bob = game.elapsedSeconds && !inAir ? Math.abs(Math.sin(stride)) * 3 : 0;
-  const limb = (ink: string, width: number, points: number[][]) => {
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = width;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    points.forEach(([px, py], index) => index ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
-    ctx.stroke();
-  };
+  ctx.restore();
+  drawAgentSprite(ctx, frame);
+}
 
-  for (const side of [-1, 1]) {
-    const swing = Math.sin(stride) * side;
-    const footX = inAir ? side * 10 : swing * 16;
-    const footY = inAir ? -9 - side * 4 : -2 - Math.max(0, Math.cos(stride) * side) * 11;
-    limb(side > 0 ? '#dce7ff' : '#7083a9', 5, [[-3, -20 + bob], [footX + 6, footY - 10], [footX, footY], [footX + 5, footY]]);
-    const handX = inAir ? 12 * side : -13 * swing;
-    limb(side > 0 ? color : '#667397', 4.5, [[1, -31 + bob], [handX - 5, -22 + bob], [handX + 4, -25 + bob]]);
+interface AirHistory {
+  node: GameNode | null;
+  linkedAt: number;
+  perfectUntil: number;
+  releasedAt: number;
+  trails: { frame: AgentFrame; time: number }[];
+}
+
+const airHistory = new WeakMap<Game, AirHistory>();
+
+const hitSparks = [[-31, -5], [-24, -18], [25, -12], [33, 8], [-18, 15]] as const;
+const pickupSparks = [[-23, 0], [-14, -24], [2, -32], [17, -23], [24, -1], [7, 15]] as const;
+const landingSparks = [[-22, -5], [-13, -10], [13, -8], [20, -3]] as const;
+const releaseSparks = [[-31, -6], [-38, 7], [-20, 13], [-26, -17]] as const;
+
+function drawSparks(
+  ctx: CanvasRenderingContext2D, { x, y }: Vec2, color: string, progress: number,
+  offsets: readonly (readonly [number, number])[],
+): void {
+  if (progress < 0 || progress >= 1) return;
+  ctx.save();
+  ctx.globalAlpha = (1 - progress) * 0.7;
+  ctx.fillStyle = color;
+  const size = progress < 0.4 ? 4 : 2;
+  const spread = 0.45 + progress * 0.85;
+  for (const [dx, dy] of offsets) {
+    ctx.fillRect(x + Math.round(dx * spread), y + Math.round(dy * spread), size, size);
+  }
+  ctx.restore();
+}
+
+function drawAirEffects(
+  ctx: CanvasRenderingContext2D, game: Game, snapshot: GameSnapshot, frame: AgentFrame,
+): void {
+  const time = game.elapsedSeconds;
+  let history = airHistory.get(game);
+  if (!history) {
+    history = { node: null, linkedAt: -Infinity, perfectUntil: 0, releasedAt: -Infinity, trails: [] };
+    airHistory.set(game, history);
+  }
+  const node = snapshot.linkedNode;
+  if (node !== history.node) {
+    history.node = node;
+    history.linkedAt = time;
+  }
+  if (snapshot.perfectActive && game.perfectUntil !== history.perfectUntil) {
+    history.perfectUntil = game.perfectUntil;
+    history.releasedAt = time;
+    history.trails.length = 0;
   }
 
-  ctx.translate(0, bob);
-  ctx.fillStyle = '#303c59';
-  ctx.fillRect(-16, -36, 10, 17);
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(-8, -36);
-  ctx.lineTo(7, -36);
-  ctx.lineTo(5, -23);
-  ctx.lineTo(-5, -19);
-  ctx.closePath();
-  ctx.fill();
+  const launch = history.trails[0];
+  if (launch) {
+    drawSparks(ctx, { x: launch.frame.origin.x, y: launch.frame.origin.y - 19 }, palette.roof,
+      (time - launch.time) / 0.21, releaseSparks);
+  }
+  ctx.save();
+  for (const trail of history.trails) {
+    const age = time - trail.time;
+    if (age <= 0 || age >= 0.2) continue;
+    ctx.globalAlpha = 0.23 * (1 - age / 0.2);
+    drawAgentSprite(ctx, trail.frame);
+  }
+  const lastTrail = history.trails.at(-1);
+  if (!node && game.launchSpeed !== null && time - history.releasedAt < 0.19 &&
+      (!lastTrail || time - lastTrail.time >= 0.065)) {
+    history.trails.push({ frame, time });
+  }
 
-  ctx.fillStyle = '#edf3ff';
+  const linkAge = time - history.linkedAt;
+  if (node && linkAge < 0.32) {
+    const progress = linkAge / 0.32;
+    ctx.globalAlpha = (1 - progress) * 0.55;
+    ctx.fillStyle = idePowers[node.name].color;
+    const radius = 37 + progress * 20;
+    const count = snapshot.swingChain > 0 ? 8 : 4;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.PI * 2 * i / count + Math.PI / 4;
+      ctx.fillRect(node.x + Math.round(Math.cos(angle) * radius) - 2,
+        node.y + Math.round(Math.sin(angle) * radius) - 2, 4, 4);
+    }
+  }
+  ctx.restore();
+}
+
+function drawAirLink(ctx: CanvasRenderingContext2D, game: Game, snapshot: GameSnapshot, hand: Vec2): void {
+  const node = snapshot.linkedNode;
+  if (!node) return;
+  const window = getReleaseWindow(game);
+  const center = Math.PI / 2 - RELEASE_ANGLE;
+  const radius = game.swingRadius;
+  ctx.save();
+  const arc = () => {
+    ctx.beginPath();
+    ctx.arc(node.x, node.y, radius, center - window, center + window);
+    ctx.stroke();
+  };
+  ctx.strokeStyle = snapshot.perfectRelease ? '#83f52b44' : '#244329';
+  ctx.lineWidth = 9;
+  arc();
+  ctx.strokeStyle = snapshot.perfectRelease ? '#e0ffb3' : palette.roof;
+  ctx.lineWidth = snapshot.perfectRelease ? 5 : 3;
+  if (!snapshot.perfectRelease) ctx.setLineDash([5, 4]);
+  arc();
+  ctx.setLineDash([]);
+  for (const angle of [center - window, center + window]) {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    ctx.beginPath();
+    ctx.moveTo(node.x + dx * Math.max(0, radius - 6), node.y + dy * Math.max(0, radius - 6));
+    ctx.lineTo(node.x + dx * (radius + 6), node.y + dy * (radius + 6));
+    ctx.stroke();
+  }
+
   ctx.beginPath();
-  ctx.roundRect(-6, -53, 24, 17, 5);
-  ctx.fill();
-  ctx.fillStyle = '#12182c';
+  ctx.moveTo(node.x, node.y);
+  ctx.lineTo(hand.x, hand.y);
+  ctx.strokeStyle = `${palette.air}33`;
+  ctx.lineWidth = 10;
+  ctx.stroke();
+  ctx.strokeStyle = palette.air;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.strokeStyle = '#e6ffff';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function cutBox(
+  ctx: CanvasRenderingContext2D, color: string, left: number, top: number, width: number, height: number, cut: number,
+): void {
+  const right = left + width;
+  const bottom = top + height;
+  fillShape(ctx, color, [[left + cut, top], [right - cut, top], [right, top + cut], [right, bottom - cut],
+    [right - cut, bottom], [left + cut, bottom], [left, bottom - cut], [left, top + cut]]);
+}
+
+function drawIdeNode(ctx: CanvasRenderingContext2D, node: GameNode, snapshot: GameSnapshot): void {
+  const { x, y, name } = node;
+  const { color, initials } = idePowers[name];
+  const linked = node === snapshot.linkedNode;
+  const next = node === snapshot.nextNode;
+  const ready = next && snapshot.catchReady;
+  const rim = linked ? palette.air : ready ? '#d8ff82' : next ? '#6b9a55' : palette.seam;
+  ctx.save();
+  if (ready) cutBox(ctx, rim, x - 34, y - 33, 68, 70, 12);
+  cutBox(ctx, palette.shadow, x - 31, y - 30, 62, 64, 11);
+  cutBox(ctx, '#476269', x - 29, y - 29, 58, 58, 10);
+  cutBox(ctx, '#233a41', x - 28, y - 27, 56, 56, 9);
+  cutBox(ctx, rim, x - 24, y - 24, 48, 48, 7);
+  cutBox(ctx, palette.sky, x - 22, y - 22, 44, 44, 6);
+  ctx.fillStyle = rim;
+  ctx.fillRect(x - 10, y - 29, 20, 2);
+  ctx.fillRect(x - 6, y + 27, 12, linked ? 5 : 2);
+  if (linked || next) {
+    const span = linked ? 34 : 33;
+    for (const side of [-1, 1]) {
+      const edge = x + side * span;
+      ctx.fillRect(edge - (side < 0 ? 0 : 2), y - 10, 2, 20);
+      ctx.fillRect(edge - (side < 0 ? 0 : 6), y - 10, 6, 2);
+      ctx.fillRect(edge - (side < 0 ? 0 : 6), y + 8, 6, 2);
+    }
+  }
+  if (linked) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x - 4, y + 28, 8, 2);
+  }
+  const icon = getIcon(name);
+  ctx.globalAlpha = linked || next ? 1 : 0.76;
+  if (icon.complete && icon.naturalWidth) ctx.drawImage(icon, x - 19, y - 19, 38, 38);
+  else {
+    ctx.font = 'bold 18px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = color;
+    ctx.fillText(initials, x, y + 6);
+  }
+  ctx.restore();
+}
+
+interface LabelBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+function drawAirLabels(
+  ctx: CanvasRenderingContext2D, game: Game, snapshot: GameSnapshot, nodes: readonly GameNode[],
+  viewX: number, viewY: number, viewWidth: number, refill: string | null,
+): void {
+  const occupied: LabelBox[] = nodes.map(({ x, y }) => ({ x: x - 36, y: y - 33, width: 72, height: 70 }));
+  occupied.push({ x: game.position.x - 24, y: game.position.y - 47, width: 48, height: 52 });
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const place = (anchor: Vec2, gap: number, text: string, color: string, detail?: string) => {
+    const font = 'bold 21px system-ui';
+    const detailFont = 'bold 18px system-ui';
+    ctx.font = font;
+    const titleWidth = ctx.measureText(text).width;
+    ctx.font = detailFont;
+    const width = Math.ceil(Math.max(titleWidth, detail ? ctx.measureText(detail).width : 0)) + 18;
+    const height = detail ? 50 : 30;
+    const offsets = [[-width / 2, -gap - height], [-width / 2, gap], [gap, -height / 2],
+      [-gap - width, -height / 2]];
+    for (const [dx, dy] of offsets) {
+      const x = Math.max(viewX + 5, Math.min(anchor.x + dx, viewX + viewWidth - width - 5));
+      const y = Math.max(viewY + 5, Math.min(anchor.y + dy, viewY + VIEW_HEIGHT - height - 5));
+      if (occupied.some(box => x < box.x + box.width && x + width > box.x &&
+          y < box.y + box.height && y + height > box.y)) continue;
+      occupied.push({ x, y, width, height });
+      cutBox(ctx, '#071318ed', x, y, width, height, 4);
+      ctx.fillStyle = color;
+      ctx.fillRect(x + 5, y + height - 2, width - 10, 1);
+      ctx.font = font;
+      ctx.fillStyle = detail ? palette.shell : color;
+      ctx.fillText(text, x + width / 2, y + 14);
+      if (detail) {
+        ctx.font = detailFont;
+        ctx.fillStyle = color;
+        ctx.fillText(detail, x + width / 2, y + 36);
+      }
+      return;
+    }
+  };
+  const torso = { x: game.position.x, y: game.position.y - 23 };
+  if (snapshot.perfectRelease || snapshot.perfectActive) {
+    place(torso, 31, snapshot.perfectRelease ? 'PUSTI' : 'PERFECT', palette.roof);
+  }
+  const priority = (node: GameNode) => node === snapshot.linkedNode ? 0 : node === snapshot.nextNode ? 1 : 2;
+  for (const node of [...nodes].sort((a, b) => priority(a) - priority(b))) {
+    const { label, color, symbol } = idePowers[node.name];
+    if (node === snapshot.nextNode && snapshot.catchReady) {
+      place(node, 38, 'ZAKAČI SE', palette.roof, node.name);
+    } else {
+      place(node, 38, node.name, color, `${symbol}  ${label}`);
+    }
+  }
+  if (refill) place(torso, 28, refill, palette.token);
+  let nearest: Pickup | undefined;
+  for (const item of game.pickups) {
+    if (item.x >= game.position.x - 12 && item.x <= viewX + viewWidth - 24 &&
+        (!nearest || item.x < nearest.x)) nearest = item;
+  }
+  if (nearest) place(nearest, 22, itemStyles[nearest.kind].name, itemStyles[nearest.kind].color);
+  ctx.restore();
+}
+
+function drawShieldPulse(ctx: CanvasRenderingContext2D, center: Vec2, age: number, broken: boolean): void {
+  const progress = age / 0.36;
+  if (progress >= 1) return;
+  const radius = 29 + progress * 21;
+  ctx.save();
+  ctx.strokeStyle = broken ? effectColors['shield-hit'] : effectColors.shield;
+  ctx.globalAlpha = (1 - progress) * 0.68;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(3, -50, 14, 10, 4);
-  ctx.fill();
+  for (let i = 0; i < 6; i++) {
+    const angle = Math.PI * (i - 0.5) / 3;
+    const next = angle + Math.PI / 3;
+    const x = center.x + Math.cos(angle) * radius;
+    const y = center.y + Math.sin(angle) * radius;
+    const endX = center.x + Math.cos(next) * radius;
+    const endY = center.y + Math.sin(next) * radius;
+    ctx.moveTo(x, y);
+    ctx.lineTo(broken ? (x + endX) / 2 : endX, broken ? (y + endY) / 2 : endY);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawWorldFeedback(
+  ctx: CanvasRenderingContext2D, snapshot: GameSnapshot, frame: AgentFrame, age: number,
+): void {
+  const center = { x: snapshot.position.x, y: snapshot.position.y - PLAYER_HEIGHT / 2 };
+  if (frame.landing) {
+    drawSparks(ctx, frame.landing, '#a7c9b6', (snapshot.elapsedSeconds - frame.landing.time) / 0.18, landingSparks);
+  }
+  switch (snapshot.effect) {
+    case 'damage':
+      drawSparks(ctx, center, '#ff9cae', age / 0.24, hitSparks);
+      break;
+    case 'refill':
+    case 'item':
+      drawSparks(ctx, center, effectColors[snapshot.effect], age / 0.34, pickupSparks);
+      break;
+    case 'shield':
+    case 'shield-hit':
+      drawShieldPulse(ctx, center, age, snapshot.effect === 'shield-hit');
+  }
+}
+
+function drawScreenFeedback(ctx: CanvasRenderingContext2D, width: number, snapshot: GameSnapshot, age: number): void {
+  const flash = age < 0.42 && snapshot.effect && snapshot.effect !== 'clear' ? effectColors[snapshot.effect] : null;
+  const active = snapshot.magnetSeconds > 0 ? effectColors.magnet :
+    snapshot.turboSeconds > 0 ? effectColors.turbo : snapshot.shield ? effectColors.shield : null;
+  const color = flash ?? active;
+  if (!color) return;
+  const strength = flash ? (1 - age / 0.42) * 0.58 : 0.19;
+  const opacity = Math.round(strength * 0.44 * 255).toString(16).padStart(2, '0');
+  const vignette = ctx.createRadialGradient(width / 2, VIEW_HEIGHT / 2, Math.min(width, VIEW_HEIGHT) * 0.31,
+    width / 2, VIEW_HEIGHT / 2, Math.hypot(width / 2, VIEW_HEIGHT / 2));
+  vignette.addColorStop(0, `${color}00`);
+  vignette.addColorStop(1, `${color}${opacity}`);
+  ctx.save();
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, width, VIEW_HEIGHT);
+  ctx.globalAlpha = strength;
   ctx.fillStyle = color;
-  ctx.fillRect(10, -47, 5, 3);
-  ctx.fillRect(-14, -32, 4, 7);
+  for (const x of [2, width - 20]) {
+    for (const y of [2, VIEW_HEIGHT - 5]) {
+      ctx.fillRect(x, y, 18, 3);
+      ctx.fillRect(x === 2 ? x : x + 15, y === 2 ? y : y - 9, 3, 12);
+    }
+  }
   ctx.restore();
 }
 
 export function drawGame(canvas: HTMLCanvasElement, game: Game): void {
+  // drawGame is also a standalone entry point for an unmounted canvas.
+  if (canvas.width !== BUFFER_WIDTH) canvas.width = BUFFER_WIDTH;
+  if (canvas.height !== BUFFER_HEIGHT) canvas.height = BUFFER_HEIGHT;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D nije dostupan.');
 
-  const scale = canvas.height / VIEW_HEIGHT;
-  const width = canvas.width / scale;
+  const scale = BUFFER_HEIGHT / VIEW_HEIGHT;
+  const width = BUFFER_WIDTH / scale;
   const ground = game.track.groundY;
-  const camera = game.position.x - width * 0.23;
+  const camera = game.position.x - width * 0.20;
+  const cameraY = Math.min(0, game.position.y - 95);
+  ctx.save();
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  drawEditor(ctx, width, ground, camera);
-  ctx.translate(-camera, 0);
+  drawBackdrop(ctx, width, ground, camera, cameraY, game.elapsedSeconds);
+  ctx.save();
+  ctx.translate(-camera, -cameraY);
+  drawTerrain(ctx, game.track, camera, width);
 
   for (const platform of game.track.platforms ?? []) {
     if (platform.x + platform.width < camera || platform.x > camera + width) continue;
-    ctx.fillStyle = '#253c59';
-    ctx.fillRect(platform.x, platform.y, platform.width, 10);
-    ctx.fillStyle = '#7cdfec';
-    ctx.fillRect(platform.x, platform.y, platform.width, 3);
-    for (let x = platform.x + 6; x < platform.x + platform.width - 10; x += 19) {
-      ctx.fillRect(x, platform.y + 5, 9, 2);
-    }
+    drawPlatform(ctx, platform, game.track);
   }
 
-  for (const obstacle of game.track.obstacles) {
+  for (const [index, obstacle] of game.track.obstacles.entries()) {
     if (obstacle.x + obstacle.width < camera || obstacle.x > camera + width) continue;
-    const y = ground - obstacle.height;
-    ctx.fillStyle = '#fe7e99';
-    if (!obstacle.kind || obstacle.kind === 'spikes') {
-      const count = Math.ceil(obstacle.width / 24);
-      const spikeWidth = obstacle.width / count;
-      for (let i = 0; i < count; i++) {
-        const left = obstacle.x + i * spikeWidth;
-        ctx.beginPath();
-        ctx.moveTo(left, ground);
-        ctx.lineTo(left + spikeWidth / 2, y);
-        ctx.lineTo(left + spikeWidth, ground);
-        ctx.fill();
-      }
-    } else {
-      ctx.fillStyle = obstacle.kind === 'bug' ? '#77378e' : '#703348';
-      ctx.beginPath();
-      ctx.roundRect(obstacle.x, y, obstacle.width, obstacle.height, 5);
-      ctx.fill();
-      ctx.fillStyle = '#ff93aa';
-      ctx.fillRect(obstacle.x, y, obstacle.width, 3);
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 13px ui-monospace, monospace';
-      ctx.fillText(obstacle.kind === 'bug' ? 'BUG' : '!', obstacle.x + obstacle.width / 2, y + 23);
+    const { top, bottom } = getObstacleBounds(game.track, obstacle, game.elapsedSeconds);
+    const removedAt = game.removedObstacles.get(index);
+    if (removedAt === undefined) {
+      drawObstacle(ctx, obstacle, top, bottom);
+      continue;
     }
+    const age = game.elapsedSeconds - removedAt;
+    if (age >= 0.6) continue;
+    const progress = age / 0.6;
+    const height = bottom - top;
+    const size = Math.min(obstacle.width, height) * 0.12;
+    ctx.save();
+    ctx.fillStyle = itemStyles.build.color;
+    ctx.globalAlpha = 1 - progress;
+    for (let i = 0; i < 12; i++) {
+      const column = (i % 4 + 0.5) / 4 + (i * 7 % 5 - 2) * 0.06 * progress;
+      const row = (Math.floor(i / 4) + 0.25 + i * 3 % 7 / 14) / 3;
+      const x = obstacle.x + column * (obstacle.width - size);
+      const y = top + (row + (1 - row) * progress ** 2) * (height - size);
+      ctx.fillRect(x, y, size, size);
+    }
+    ctx.restore();
   }
 
   const snapshot = getSnapshot(game);
-  if (snapshot.linkedNode) {
-    const node = snapshot.linkedNode;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(node.x, node.y);
-    ctx.lineTo(game.position.x, game.position.y - PLAYER_HEIGHT / 2);
-    ctx.strokeStyle = '#55c3ff44';
-    ctx.lineWidth = 12;
-    ctx.stroke();
-    ctx.strokeStyle = '#6dcaff';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.strokeStyle = '#e0faff';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+  for (const item of game.pickups) {
+    if (item.x < camera - 22 || item.x > camera + width + 22) continue;
+    const dx = item.x - game.position.x;
+    const dy = item.y - (game.position.y - PLAYER_HEIGHT / 2);
+    if (game.magnetSeconds > 0 && Math.hypot(dx, dy) <= MAGNET_RANGE) {
+      ctx.beginPath();
+      ctx.moveTo(game.position.x, game.position.y - PLAYER_HEIGHT / 2);
+      ctx.quadraticCurveTo(game.position.x + dx / 2, item.y - 24, item.x, item.y);
+      ctx.strokeStyle = '#72b8ffbd';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    drawPickup(ctx, item);
   }
+  const frame = getAgentFrame(game);
+  const nodes = game.track.nodes.filter(node => node.x + 70 >= camera && node.x - 70 <= camera + width &&
+    (node.x >= game.position.x - 25 || node === snapshot.linkedNode));
+  drawAirEffects(ctx, game, snapshot, frame);
+  drawAirLink(ctx, game, snapshot, frame.handWorld);
+  for (const node of nodes) drawIdeNode(ctx, node, snapshot);
+  drawAgent(ctx, game, frame);
 
-  for (const node of game.track.nodes) {
-    if (node.x + 70 < camera || node.x - 70 > camera + width) continue;
-    if (node.x < game.position.x - 25 && snapshot.linkedNode !== node) continue;
-    const { initials, color, label } = idePowers[node.name];
-    const active = node === snapshot.nextNode || node === snapshot.linkedNode;
-    ctx.globalAlpha = active ? 1 : 0.45;
-    ctx.fillStyle = '#171c2a';
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(node.x - 24, node.y - 24, 48, 48, 10);
-    ctx.fill();
-    ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 20px system-ui';
-    ctx.fillStyle = color;
-    ctx.globalAlpha = 1;
-    const icon = getIcon(node.name);
-    if (icon.complete && icon.naturalWidth) ctx.drawImage(icon, node.x - 20, node.y - 20, 40, 40);
-    else ctx.fillText(initials, node.x, node.y + 7);
-    ctx.font = 'bold 15px system-ui';
-    ctx.fillStyle = '#f0edff';
-    ctx.fillText(node.name, node.x, node.y - 37);
-    ctx.font = '13px system-ui';
-    ctx.fillStyle = color;
-    ctx.fillText(label, node.x, node.y + 44);
-    ctx.globalAlpha = 1;
-  }
-
-  drawAgent(ctx, game);
-  ctx.translate(camera, 0);
-  if (snapshot.effect === 'damage') {
-    const alpha = Math.min(0.85, (game.feedbackUntil - game.elapsedSeconds) * 0.7);
-    const vignette = ctx.createRadialGradient(width / 2, VIEW_HEIGHT / 2, Math.min(width, VIEW_HEIGHT) * 0.27,
-      width / 2, VIEW_HEIGHT / 2, Math.hypot(width / 2, VIEW_HEIGHT / 2));
-    vignette.addColorStop(0, '#ff174b00');
-    vignette.addColorStop(1, `rgba(255, 23, 75, ${alpha})`);
-    ctx.fillStyle = vignette;
+  const age = Math.max(0, 1.45 - (game.feedbackUntil - snapshot.elapsedSeconds));
+  drawWorldFeedback(ctx, snapshot, frame, age);
+  ctx.restore();
+  if (!snapshot.linkedNode) {
+    const fade = Math.min(1, (game.elapsedSeconds - game.lastUnlinkAt) / 1.5);
+    ctx.save();
+    ctx.fillStyle = '#02181d';
+    ctx.globalAlpha = 0.24 * fade * fade * (3 - 2 * fade);
     ctx.fillRect(0, 0, width, VIEW_HEIGHT);
+    ctx.restore();
   }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  drawScreenFeedback(ctx, width, snapshot, age);
+
+  const refill = snapshot.effect === 'refill' && game.tokenGain > 0 && age < 0.85
+    ? `+${Math.round(game.tokenGain * 10) / 10}`
+    : null;
+  ctx.save();
+  ctx.translate(-camera, -cameraY);
+  drawAirLabels(ctx, game, snapshot, nodes, camera, cameraY, width, refill);
+  ctx.restore();
+  ctx.restore();
 }
 
 export function mountGame(
@@ -355,7 +789,7 @@ export function mountGame(
     if (paused) return;
     pressedPointers.clear();
     spacePressed = false;
-    setHold(game, false);
+    setHold(game, false, false);
     paused = true;
     accumulator = 0;
   }
@@ -381,15 +815,8 @@ export function mountGame(
 
   const previousTouchAction = canvas.style.touchAction;
   canvas.style.touchAction = 'none';
-  const resize = new ResizeObserver(() => {
-    const { width, height } = canvas.getBoundingClientRect();
-    if (!width || !height) return;
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(width * pixelRatio);
-    canvas.height = Math.round(height * pixelRatio);
-    drawGame(canvas, game);
-  });
-  resize.observe(canvas);
+  canvas.width = BUFFER_WIDTH;
+  canvas.height = BUFFER_HEIGHT;
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointerup', onPointerEnd);
   canvas.addEventListener('pointercancel', onPointerCancel);
@@ -405,7 +832,7 @@ export function mountGame(
     start: () => { paused = false; lastFrame = 0; },
     destroy: () => {
       cancelAnimationFrame(frameId);
-      resize.disconnect();
+      pause();
       canvas.style.touchAction = previousTouchAction;
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointerup', onPointerEnd);
