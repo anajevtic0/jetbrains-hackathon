@@ -81,6 +81,29 @@ const art: Record<AgentId, Art> = {
     ],
     colors: { h: '#d9edff', s: '#91b8ff', m: '#655fbc', o: '#453e86', d: '#1b2046', a: '#a9f5ff' },
   },
+  junie: {
+    head: [
+      '...hhhhhhh...',
+      '..hsssssssh..',
+      '.hsssssssssh.',
+      'hsssoooossssh',
+      'hssodddddossh',
+      'hssodadadossh',
+      'hssodddddossh',
+      '.hsssoooossh.',
+      '..msssssssm..',
+      '...mmmmmmm...',
+    ],
+    body: [
+      '..hhhhh..',
+      '.hsssssh.',
+      'mssaaassm',
+      'mssaasssm',
+      '.msssssm.',
+      '..mmmmm..',
+    ],
+    colors: { h: '#f6eaff', s: '#c6aaff', m: '#7351b0', o: '#493275', d: '#1b1635', a: '#a5ffdc' },
+  },
 };
 
 interface Pose {

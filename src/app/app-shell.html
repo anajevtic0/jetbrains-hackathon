@@ -3,7 +3,8 @@
   [class.home-mode]="screen() === 'home'"
   [class.agent-mode]="screen() === 'agents'"
   [class.game-mode]="screen() === 'game'"
-  [class.result-mode]="screen() === 'result'">
+  [class.result-mode]="screen() === 'result'"
+  [class.leaderboard-mode]="screen() === 'leaderboard'">
   @if (screen() !== 'home' && screen() !== 'result') {
     <header class="topbar">
       <button class="brand" type="button" aria-label="Agent Runner — home" (click)="showHome()">
@@ -40,45 +41,108 @@
             [style.--agent-color]="agent.color"
             [attr.aria-label]="'Play as ' + agent.name"
             type="button"
-            (click)="startGame(agent.id)">
+            (click)="prepareGame(agent.id)">
             <app-agent-avatar class="agent-avatar" [agent]="agent.id" [attr.data-agent]="agent.id" aria-hidden="true" />
             <span class="agent-name">{{ agent.name }}</span>
           </button>
         }
       </div>
     </section>
+  } @else if (screen() === 'powers') {
+    <section class="power-guide" aria-labelledby="power-guide-title">
+      <div class="guide-heading">
+        <button class="guide-back" type="button" (click)="backToAgents()">← Choose agent</button>
+        <span class="guide-agent">Agent: {{ selectedAgentName() }}</span>
+        <h1 id="power-guide-title">POWER-UPS ON THE TRACK</h1>
+        <p>Hook onto an IDE node or collect a pickup. Each one gives you the effect shown below.</p>
+      </div>
+      <div class="guide-sections">
+        <div class="guide-group">
+          <h2>IDE NODES</h2>
+          <div class="guide-grid guide-grid-ide">
+            @for (card of ideCards; track card.name) {
+              <article class="guide-card" [style.--power-color]="card.color">
+                <img [src]="card.icon" [alt]="card.name + ' logo'" width="40" height="40" />
+                <div><h3>{{ card.name }}</h3><strong>{{ card.label }}</strong><p>{{ card.description }}</p></div>
+              </article>
+            }
+          </div>
+        </div>
+        <div class="guide-group">
+          <h2>PICKUPS</h2>
+          <div class="guide-grid guide-grid-items">
+            @for (card of itemCards; track card.kind) {
+              <article class="guide-card" [style.--power-color]="card.color">
+                <span class="guide-item-icon" aria-hidden="true">{{ card.symbol }}</span>
+                <div><h3>{{ card.name }}</h3><p>{{ card.description }}</p></div>
+              </article>
+            }
+          </div>
+        </div>
+      </div>
+      <button class="guide-start" type="button" (click)="startGame()">Start round <span aria-hidden="true">→</span></button>
+    </section>
   } @else if (screen() === 'game') {
     <app-game-screen [agent]="selectedAgent()" (roundComplete)="finishRound($event)" />
-  } @else if (screen() === 'result') {
+  }
+
+  @if (screen() === 'result' || (screen() === 'leaderboard' && leaderboardFromResult())) {
     @if (result(); as finalResult) {
-      <app-end-screen
+      <app-end-screen [hidden]="screen() !== 'result'"
         [result]="finalResult"
         (playAgain)="playAgain()"
+        (showLeaderboard)="showLeaderboard()"
         (goHome)="showHome()" />
     }
-  } @else {
-    <section class="leaderboard-view view-card">
-      <button class="back-link" type="button" (click)="showHome()">← Home</button>
-      <p class="eyebrow"><span>HALL OF FLIGHT</span> · TOP 10</p>
-      <h1>Leaderboard<span>.</span></h1>
-      <p class="section-description">
+  }
+  @if (screen() === 'leaderboard') {
+    <section class="leaderboard-view" aria-labelledby="leaderboard-title">
+      <div class="leaderboard-panel">
+        <div class="leaderboard-top">
+          <button class="back-link" type="button" (click)="backFromLeaderboard()">
+            {{ leaderboardFromResult() ? '← Back to results' : '← Back' }}
+          </button>
+          <span class="board-brand">✦ Air Slingshot</span>
+        </div>
+        <div class="board-heading">
+          <span class="trophy" aria-hidden="true">🏆</span>
+          <div><p>HALL OF FLIGHT · TOP 10</p><h1 id="leaderboard-title">Leaderboard</h1></div>
+          <span class="board-badge">TOP 10</span>
+        </div>
         @if (scores.source() === 'cached') {
-          Last available leaderboard (offline cache).
-        } @else if (scores.source() === 'empty') {
-          The leaderboard will be available when the first score is posted or your connection returns.
-        } @else {
-          Top 10 scores for the active board.
+          <p class="board-status" role="status">Last saved leaderboard · offline</p>
+        } @else if (scores.loadError() && !scores.loading()) {
+          <p class="board-status board-error" role="alert">Leaderboard unavailable. Check your connection and try again.</p>
         }
-      </p>
-      <div class="leaderboard-table" role="table" aria-label="Leaderboard">
-        <div class="leaderboard-row leaderboard-heading" role="row"><span>#</span><span>NICKNAME</span><span>SCORE</span></div>
-        @for (entry of scores.entries(); track entry.runId; let index = $index) {
-          <div class="leaderboard-row" role="row"><span class="rank">{{ formatRank(index) }}</span><strong>{{ entry.nickname }}</strong><b>{{ entry.score }}</b></div>
-        } @empty {
-          <div class="leaderboard-empty">No scores have been posted yet.</div>
-        }
+        <div class="leaderboard-table" role="table" aria-label="Top 10 rang-lista" aria-busy="{{ scores.loading() }}">
+          <div class="leaderboard-row leaderboard-heading" role="row">
+            <span role="columnheader">#</span><span role="columnheader">NICKNAME</span><span role="columnheader">SCORE</span>
+          </div>
+          @if (scores.loading() && scores.entries().length === 0) {
+            <p class="leaderboard-empty" role="status">Loading leaderboard…</p>
+          } @else if (scores.entries().length === 0 && !scores.loadError()) {
+            <p class="leaderboard-empty">No scores yet. Be the first!</p>
+          } @else if (scores.entries().length === 0) {
+            <p class="leaderboard-empty">No saved scores to show.</p>
+          } @else {
+            @for (entry of scores.entries().slice(0, 10); track entry.runId; let index = $index) {
+              <div class="leaderboard-row" role="row" [class.podium-first]="index === 0"
+                [class.podium-second]="index === 1" [class.podium-third]="index === 2">
+                <span class="rank" role="cell">
+                  @if (index < 3) { <span class="medal" aria-hidden="true">{{ index === 0 ? '★' : index === 1 ? '◆' : '✦' }}</span> }
+                  {{ formatRank(index) }}
+                </span>
+                <strong class="player-name" role="cell" [title]="entry.nickname">{{ entry.nickname }}</strong>
+                <b class="player-score" role="cell">{{ entry.score }}</b>
+              </div>
+            }
+          }
+        </div>
+        <div class="leaderboard-actions">
+          <button class="board-refresh" type="button" [disabled]="scores.loading()" (click)="refreshLeaderboard()">Refresh ↻</button>
+          <button class="button button-primary" type="button" (click)="showAgentSelection()">New round →</button>
+        </div>
       </div>
-      <button class="button button-primary" type="button" (click)="showAgentSelection()">Start a round <span aria-hidden="true">→</span></button>
     </section>
   }
 </main>

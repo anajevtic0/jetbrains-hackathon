@@ -16,6 +16,7 @@ export const agents = {
   gpt: { name: 'Codex', color: '#73f5c7', speed: 1, jump: 1, cost: 1 },
   claude: { name: 'Claude', color: '#ffab83', speed: 0.93, jump: 1.12, cost: 0.95 },
   gemini: { name: 'Gemini', color: '#93b4ff', speed: 1.12, jump: 1.03, cost: 1.12 },
+  junie: { name: 'Junie', color: '#b58aff', speed: 1, jump: 1, cost: 1 },
 } as const;
 
 export type AgentId = keyof typeof agents;
@@ -392,7 +393,7 @@ function advanceNodes(game: Game): void {
     showFeedback(game, 'Memory Guard · shield ready', 'shield');
   } else if (node.name === 'IntelliJ IDEA') {
     game.turboSeconds = 2;
-    showFeedback(game, `Smart Boost · +${SMART_BOOST_PERCENT}% brzine`, 'turbo');
+    showFeedback(game, `Smart Boost · +${SMART_BOOST_PERCENT}% speed`, 'turbo');
   } else {
     game.magnetSeconds = 4;
     showFeedback(game, 'Web Magnet · attracts pickups', 'magnet');

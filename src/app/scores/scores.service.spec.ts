@@ -124,4 +124,17 @@ describe('ScoresService', () => {
     expect(service.source()).toBe('cached');
     expect(service.entries()[0].nickname).toBe('CachedTop');
   });
+
+  it('distinguishes an empty live board from a failed load', async () => {
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ boardId: DEFAULT_BOARD_ID, entries: [] }), { status: 200 }));
+    await service.loadLeaderboard();
+    expect(service.source()).toBe('live');
+    expect(service.entries()).toHaveLength(0);
+    expect(service.loadError()).toBe(false);
+
+    fetchSpy.mockRejectedValueOnce(new Error('Offline'));
+    await service.loadLeaderboard();
+    expect(service.source()).toBe('empty');
+    expect(service.loadError()).toBe(true);
+  });
 });

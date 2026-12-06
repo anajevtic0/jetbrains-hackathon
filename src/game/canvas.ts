@@ -7,6 +7,7 @@ import {
 import { ATTRACT_STEP_SECONDS, stepAttractGame } from './attract';
 import { backdropGround, getBackdropLayers } from './backdrop';
 import { drawAgentSprite, getAgentFrame } from './agent-art';
+import { ideIconData } from './icon-assets';
 
 const STEP_SECONDS = 1 / 120;
 const BUFFER_WIDTH = 1280;
@@ -35,20 +36,13 @@ const effectColors = {
   item: '#cfabff',
 };
 
-const iconPaths = {
-  PyCharm: 'pycharm.svg',
-  CLion: 'clion.svg',
-  'IntelliJ IDEA': 'intellij-idea.svg',
-  WebStorm: 'webstorm.svg',
-} satisfies Record<IdeName, string>;
-
 const icons = new Map<IdeName, HTMLImageElement>();
 
 function getIcon(name: IdeName): HTMLImageElement {
   const loaded = icons.get(name);
   if (loaded) return loaded;
   const icon = new Image();
-  icon.src = `./icons/${iconPaths[name]}`;
+  icon.src = ideIconData[name];
   icons.set(name, icon);
   return icon;
 }
@@ -231,19 +225,42 @@ function drawObstacle(ctx: CanvasRenderingContext2D, obstacle: Obstacle, top: nu
     default: {
       const count = Math.ceil(obstacle.width / 24);
       const pitch = 64 / count;
+      // Everything, including the faint light, stays inside the collision box.
+      ctx.beginPath();
+      ctx.rect(0, 0, 64, 48);
+      ctx.clip();
       for (let i = 0; i < count; i++) {
         const x = i * pitch;
-        fillShape(ctx, palette.hazard, [[x, 43], [x + pitch * 0.27, 17], [x + pitch * 0.49, 0],
-          [x + pitch * 0.55, 0], [x + pitch * 0.75, 17], [x + pitch, 43]]);
-        fillShape(ctx, palette.hazardShade, [[x + pitch * 0.52, 8], [x + pitch * 0.89, 43],
-          [x + pitch * 0.53, 43]]);
-        fillShape(ctx, edge, [[x + pitch * 0.49, 1], [x + pitch * 0.35, 22],
-          [x + pitch * 0.24, 29], [x + pitch * 0.42, 7]]);
+        const tip = x + pitch * 0.49;
+        // A dark hard outline keeps the hazard separate from the roof and pickups.
+        fillShape(ctx, '#261923', [[x, 40], [tip, 0], [x + pitch, 40]]);
+        ctx.save();
+        ctx.shadowColor = palette.hazard;
+        ctx.shadowBlur = 5;
+        ctx.globalAlpha = 0.8;
+        fillShape(ctx, palette.hazard, [[x + 2, 38], [tip, 3], [x + pitch - 2, 38]]);
+        ctx.restore();
+        fillShape(ctx, palette.hazard, [[x + 2, 38], [tip, 3], [x + pitch - 2, 38]]);
+        fillShape(ctx, palette.hazardShade, [[tip, 3], [x + pitch - 2, 38], [tip + 1, 38]]);
+        fillShape(ctx, edge, [[tip, 3], [x + pitch * 0.23, 33], [x + pitch * 0.31, 26]]);
+        ctx.fillStyle = '#ffbdc8';
+        ctx.fillRect(tip - 1, 3, 2, 3);
       }
-      ctx.fillStyle = palette.hazardShade;
-      ctx.fillRect(0, 43, 64, 5);
-      ctx.fillStyle = edge;
-      ctx.fillRect(0, 43, 64, 1);
+      // Segmented metal cradle echoes the square roof tiles, but its red rail
+      // never reads as a safe, green landing surface.
+      ctx.fillStyle = palette.shadow;
+      ctx.fillRect(0, 39, 64, 9);
+      ctx.fillStyle = '#40545a';
+      ctx.fillRect(1, 41, 62, 5);
+      ctx.fillStyle = '#142c32';
+      ctx.fillRect(2, 42, 60, 5);
+      ctx.fillStyle = palette.hazard;
+      ctx.fillRect(0, 39, 64, 2);
+      ctx.fillStyle = '#ff9cae';
+      for (let i = 1; i < count; i++) ctx.fillRect(Math.round(i * pitch) - 1, 43, 2, 4);
+      for (const x of [4, 60]) ctx.fillRect(x, 44, 2, 2);
+      ctx.fillStyle = palette.shadow;
+      ctx.fillRect(0, 47, 64, 1);
     }
   }
   ctx.restore();
@@ -480,10 +497,10 @@ function drawIdeNode(ctx: CanvasRenderingContext2D, node: GameNode, snapshot: Ga
     ctx.fillRect(x - 4, y + 28, 8, 2);
   }
   const icon = getIcon(name);
-  ctx.globalAlpha = linked || next ? 1 : 0.76;
-  if (icon.complete && icon.naturalWidth) ctx.drawImage(icon, x - 19, y - 19, 38, 38);
+  // Keep the SVG's original colors at full opacity over the dark inset.
+  if (icon.complete && icon.naturalWidth) ctx.drawImage(icon, x - 21, y - 21, 42, 42);
   else {
-    ctx.font = 'bold 18px ui-monospace, monospace';
+    ctx.font = '600 18px "Chakra Petch", ui-monospace, monospace';
     ctx.textAlign = 'center';
     ctx.fillStyle = color;
     ctx.fillText(initials, x, y + 6);
@@ -508,13 +525,15 @@ function drawAirLabels(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const place = (anchor: Vec2, gap: number, text: string, color: string, detail?: string) => {
-    const font = 'bold 21px system-ui';
-    const detailFont = 'bold 18px system-ui';
+    const font = '400 27px "Chakra Petch", ui-monospace, monospace';
+    const detailFont = '600 16px "Chakra Petch", system-ui';
+    ctx.letterSpacing = '1px';
     ctx.font = font;
     const titleWidth = ctx.measureText(text).width;
+    ctx.letterSpacing = '0px';
     ctx.font = detailFont;
     const width = Math.ceil(Math.max(titleWidth, detail ? ctx.measureText(detail).width : 0)) + 18;
-    const height = detail ? 50 : 30;
+    const height = detail ? 55 : 35;
     const offsets = [[-width / 2, -gap - height], [-width / 2, gap], [gap, -height / 2],
       [-gap - width, -height / 2]];
     for (const [dx, dy] of offsets) {
@@ -527,12 +546,14 @@ function drawAirLabels(
       ctx.fillStyle = color;
       ctx.fillRect(x + 5, y + height - 2, width - 10, 1);
       ctx.font = font;
+      ctx.letterSpacing = '1px';
       ctx.fillStyle = detail ? palette.shell : color;
-      ctx.fillText(text, x + width / 2, y + 14);
+      ctx.fillText(text, x + width / 2, y + 18);
       if (detail) {
         ctx.font = detailFont;
+        ctx.letterSpacing = '0px';
         ctx.fillStyle = color;
-        ctx.fillText(detail, x + width / 2, y + 36);
+        ctx.fillText(detail, x + width / 2, y + 42);
       }
       return;
     }
@@ -630,12 +651,78 @@ function drawScreenFeedback(ctx: CanvasRenderingContext2D, width: number, snapsh
   ctx.restore();
 }
 
-export function drawGame(canvas: HTMLCanvasElement, game: Game): void {
+// This is a read-only projection of the current run. A pickup or a new link can
+// change the estimate, so it never acts as a round timer.
+function drawFinalStretch(ctx: CanvasRenderingContext2D, game: Game, snapshot: GameSnapshot,
+  camera: number, cameraY: number, width: number, reducedMotion: boolean): void {
+  if (snapshot.result || snapshot.elapsedSeconds === 0) return;
+  const seconds = snapshot.tokens / snapshot.tokenRate;
+  if (seconds > 5 || seconds <= 0) return;
+  const beat = reducedMotion ? 0 : (1 + Math.sin(snapshot.elapsedSeconds * 9)) / 2;
+  const tint = seconds < 2 ? '#ff9cae' : '#ffc857';
+  const front = game.position.x + 16;
+  const right = camera + width - 42;
+  const opportunities: { x: number; y: number; label: string }[] = [];
+  if (snapshot.nextNode && snapshot.nextNode.x >= front && snapshot.nextNode.x <= right)
+    opportunities.push({ ...snapshot.nextNode, label: 'IDE NODE' });
+  for (const item of game.pickups) if (item.x >= front && item.x <= right)
+    opportunities.push({ x: item.x, y: item.y, label: itemStyles[item.kind].name.toUpperCase() });
+  for (const [index, obstacle] of game.track.obstacles.entries()) {
+    if (game.removedObstacles.has(index) || obstacle.x < front || obstacle.x > right) continue;
+    const bounds = getObstacleBounds(game.track, obstacle, snapshot.elapsedSeconds);
+    opportunities.push({ x: obstacle.x + obstacle.width / 2, y: (bounds.top + bounds.bottom) / 2,
+      label: 'AVOID HAZARD' });
+  }
+  opportunities.sort((a, b) => a.x - b.x);
+  const target = opportunities[0];
+  if (target) {
+    const x = target.x - camera, y = target.y - cameraY;
+    ctx.save();
+    ctx.strokeStyle = tint;
+    ctx.globalAlpha = reducedMotion ? 0.7 : 0.5 + beat * 0.35;
+    ctx.lineWidth = 2;
+    const radius = 39 + beat * 5;
+    for (const side of [-1, 1]) {
+      const edge = x + side * radius;
+      ctx.beginPath();
+      ctx.moveTo(edge, y - 13); ctx.lineTo(edge, y + 13);
+      ctx.moveTo(edge, y - 13); ctx.lineTo(edge - side * 8, y - 13);
+      ctx.moveTo(edge, y + 13); ctx.lineTo(edge - side * 8, y + 13);
+      ctx.stroke();
+    }
+    ctx.font = '700 13px "Chakra Petch", system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#071318';
+    const labelX = Math.max(65, Math.min(width - 65, x));
+    ctx.fillRect(labelX - 61, Math.max(4, y - 60), 122, 23);
+    ctx.fillStyle = tint;
+    ctx.fillText(target.label, labelX, Math.max(20, y - 43));
+    ctx.restore();
+  }
+  ctx.save();
+  const center = width / 2;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#071318e8';
+  ctx.fillRect(center - 99, 7, 198, 75);
+  ctx.strokeStyle = tint;
+  ctx.strokeRect(center - 99, 7, 198, 75);
+  ctx.fillStyle = tint;
+  ctx.font = '700 12px "Chakra Petch", system-ui';
+  ctx.fillText('TOKENS LEFT · EST.', center, 24);
+  ctx.font = '700 39px "Chakra Petch", ui-monospace, monospace';
+  ctx.fillText(`${seconds.toFixed(1)}s`, center, 59);
+  ctx.font = '700 14px "Chakra Petch", ui-monospace, monospace';
+  ctx.fillStyle = '#b3f872';
+  ctx.fillText(`COMBO ×${snapshot.combo}`, center, 76);
+  ctx.restore();
+}
+
+export function drawGame(canvas: HTMLCanvasElement, game: Game, reducedMotion = false): void {
   // drawGame is also a standalone entry point for an unmounted canvas.
   if (canvas.width !== BUFFER_WIDTH) canvas.width = BUFFER_WIDTH;
   if (canvas.height !== BUFFER_HEIGHT) canvas.height = BUFFER_HEIGHT;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D nije dostupan.');
+  if (!ctx) throw new Error('Canvas 2D is unavailable.');
 
   const scale = BUFFER_HEIGHT / VIEW_HEIGHT;
   const width = BUFFER_WIDTH / scale;
@@ -717,6 +804,7 @@ export function drawGame(canvas: HTMLCanvasElement, game: Game): void {
     ctx.restore();
   }
   drawScreenFeedback(ctx, width, snapshot, age);
+  drawFinalStretch(ctx, game, snapshot, camera, cameraY, width, reducedMotion);
 
   const refill = snapshot.effect === 'refill' && game.tokenGain > 0 && age < 0.85
     ? `+${Math.round(game.tokenGain * 10) / 10}`
@@ -803,6 +891,7 @@ export function mountGame(
   let lastFrame = 0;
   let accumulator = 0;
   let frameId = 0;
+  const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
   function syncHold(): void {
     setHold(game, !paused && (pressedPointers.size > 0 || spacePressed));
@@ -870,7 +959,7 @@ export function mountGame(
       }
     }
     lastFrame = time;
-    drawGame(canvas, game);
+    drawGame(canvas, game, motionPreference?.matches ?? false);
     onUpdate?.(game, paused);
     if (game.result) return;
     frameId = requestAnimationFrame(frame);

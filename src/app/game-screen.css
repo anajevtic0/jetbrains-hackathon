@@ -25,7 +25,7 @@
   filter: drop-shadow(0 1px 5px #000);
 }
 .hud-stat > span { color: #77778f; font: 9px var(--font-mono); letter-spacing: .13em; }
-.hud-stat strong { color: #f0edff; font: 600 21px/1 var(--font-mono); }
+.hud-stat strong { color: #f0edff; font: 400 30px/1.1 var(--font-arcade); font-variant-numeric: tabular-nums; letter-spacing: .06em; }
 .hud-stat small { color: #77778f; font-size: 11px; font-weight: 400; }
 .score-stat strong { color: #c5a5ff; }
 .combo-stat strong { color: #85f1c0; }
@@ -112,7 +112,7 @@ canvas {
   .game-view { padding-inline: 14px; }
   .hud-stat { gap: 5px; }
   .hud-stat > span { font-size: 8px; }
-  .hud-stat strong { font-size: 17px; }
+  .hud-stat strong { font-size: 25px; }
   .hud-stat small { font-size: 9px; }
   canvas { height: min(54vh, 420px); min-height: 260px; }
 }

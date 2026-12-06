@@ -71,7 +71,7 @@ describe('Air Slingshot runner', () => {
     expect(game.bestCombo).toBe(3);
   });
 
-  it.each<AgentId>(['gpt', 'claude', 'gemini'])('prvi skok daje agentu %s vreme za nov pritisak', agent => {
+  it.each<AgentId>(['gpt', 'claude', 'gemini', 'junie'])('prvi skok daje agentu %s vreme za nov pritisak', agent => {
     const game = createGame(soloTrack, agent);
     setHold(game, true);
     let readySeconds = 0;
@@ -114,7 +114,7 @@ describe('Air Slingshot runner', () => {
     expect(game.combo).toBe(catches ? 1 : 0);
   });
 
-  it.each<AgentId>(['gpt', 'claude', 'gemini'])('agent %s gradi lanac uzastopnim puštanjem i hvatanjem u letu', agent => {
+  it.each<AgentId>(['gpt', 'claude', 'gemini', 'junie'])('agent %s gradi lanac uzastopnim puštanjem i hvatanjem u letu', agent => {
     const nodes = soloTrack.nodes.slice(0, 3).map((node, i) => ({ ...node, x: 905 + i * 545, y: 170 }));
     const game = createGame({ ...soloTrack, nodes, platforms: [], obstacles: [], pickups: [], terrain: [] }, agent);
     jump(game);
@@ -157,7 +157,7 @@ describe('Air Slingshot runner', () => {
     expect(game.tokens).toBeCloseTo(tokens - (game.spentTokens - spent) - 8);
   });
 
-  it.each<AgentId>(['gpt', 'claude', 'gemini'])('agent %s završava rundu pražnjenjem tokena oko 28 sekundi', (agent) => {
+  it.each<AgentId>(['gpt', 'claude', 'gemini', 'junie'])('agent %s završava rundu pražnjenjem tokena oko 28 sekundi', (agent) => {
     const game = createGame(soloTrack, agent);
     while (!game.result) {
       const next = soloTrack.nodes[game.nextNodeIndex];
@@ -221,7 +221,7 @@ describe('Air Slingshot runner', () => {
     expect(game.position.y).toBeLessThan(platform.y);
   });
 
-  it.each<AgentId>(['gpt', 'claude', 'gemini'])('agent %s može da preskoči prvi razmak ili nastavi donjom stazom', agent => {
+  it.each<AgentId>(['gpt', 'claude', 'gemini', 'junie'])('agent %s može da preskoči prvi razmak ili nastavi donjom stazom', agent => {
     const [first, second] = soloTrack.platforms!;
     for (const jump of [false, true]) {
       const game = createGame(soloTrack, agent);

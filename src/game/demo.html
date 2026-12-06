@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Agent Runner</title>
   <style>
+    @font-face { font-family: 'Bitcount Prop Single'; src: url('/fonts/bitcount-prop-single-400.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Bitcount Prop Single'; src: url('/fonts/bitcount-prop-single-700.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'Chakra Petch'; src: url('/fonts/chakra-petch-400.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Chakra Petch'; src: url('/fonts/chakra-petch-600.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+    @font-face { font-family: 'Chakra Petch'; src: url('/fonts/chakra-petch-700.ttf') format('truetype'); font-weight: 700; font-display: swap; }
     * { box-sizing: border-box; }
-    body { margin: 0; color: #e4f2f0; background: #090f16; font: 16px system-ui; }
+    body { margin: 0; color: #e4f2f0; background: #090f16; font: 16px 'Chakra Petch', system-ui; }
     main { width: min(100%, 950px); margin: 0 auto; padding: clamp(13px, 3vw, 36px); }
     header { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; margin-bottom: 12px; }
     h1 { margin: 0; font-size: clamp(1.65rem, 5vw, 2.7rem); letter-spacing: -.05em; }
@@ -25,12 +30,12 @@
     .metric--tokens { --accent: #ffc857; --rim: #8d7341; }
     .metric--score { --accent: #e2f3f1; --rim: #46636b; }
     .metric--combo { --accent: #b3f872; --rim: #638a49; }
-    dt { color: var(--accent); font: 700 .72rem ui-monospace, monospace; text-transform: uppercase; }
-    dd { margin: 0; justify-self: end; color: #f1faf8; font: 800 clamp(1rem, 3vw, 1.42rem)/1.1 ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    dt { color: var(--accent); font: 700 .72rem 'Chakra Petch', ui-monospace, monospace; text-transform: uppercase; }
+    dd { margin: 0; justify-self: end; color: #f1faf8; font: 700 clamp(1.25rem, 3vw, 1.7rem)/1.1 'Chakra Petch', ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
     #combo { color: var(--accent); }
     .token-reading { display: flex; align-items: baseline; gap: 6px; justify-self: end; }
     .token-bar { grid-column: 1 / -1; justify-self: stretch; }
-    #rate { color: #b9ccce; font: .69rem ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #rate { color: #b9ccce; font: .69rem 'Chakra Petch', ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
     progress {
       --fill: var(--accent);
       appearance: none; display: block; width: 100%; height: 5px;
@@ -48,7 +53,7 @@
     .metric--tokens:has(progress[data-low=true]) #tokens { color: var(--accent); }
     .viewport { width: min(100%, 177.7778svh); aspect-ratio: 16 / 9; margin-inline: auto; }
     canvas { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 4px; outline: 1px solid #34555a; }
-    button { min-height: 48px; border: 1px solid #a9f987; border-radius: 4px; padding: 10px 15px; background: #b3f872; color: #112112; white-space: nowrap; font: bold 15px system-ui; cursor: pointer; }
+    button { min-height: 48px; border: 1px solid #a9f987; border-radius: 4px; padding: 10px 15px; background: #b3f872; color: #112112; white-space: nowrap; font: bold 15px 'Chakra Petch', system-ui; cursor: pointer; }
     :focus-visible { outline: 2px solid #82eff7; outline-offset: 3px; }
     fieldset { margin: 0 0 10px; padding: 6px 9px 7px; border: 1px solid #34555a; border-radius: 4px; }
     legend { color: #d7e7e6; font-size: .8rem; }
@@ -64,7 +69,7 @@
     #status[data-effect=item] { color: #dfbfff; }
     .powers { display: flex; flex-wrap: wrap; gap: 5px; pointer-events: none; }
     .powers:has(output:not([hidden])) { margin-top: 7px; }
-    .powers output { padding: 4px 7px; border: 1px solid currentColor; border-radius: 3px; background: #101c24; font: bold .7rem system-ui; font-variant-numeric: tabular-nums; }
+    .powers output { padding: 4px 7px; border: 1px solid currentColor; border-radius: 3px; background: #101c24; font: bold .7rem 'Chakra Petch', system-ui; font-variant-numeric: tabular-nums; }
     .powers [hidden] { display: none; }
     #boost { color: #ff9dc1; }
     #guard { color: #84fff0; }
@@ -80,6 +85,7 @@
     #controls { color: #c5cade; font-size: .91rem; margin: 4px 0 14px; }
     #result { margin: 8px 0 10px; background: #101c24; border: 1px solid #34555a; border-left: 3px solid #83f52b; padding: 9px 12px; border-radius: 4px; }
     #result h2, #result p { margin: 4px 0; }
+    #result h2, header h1 { font-family: 'Chakra Petch', ui-monospace, monospace; }
     #metrics { font-variant-numeric: tabular-nums; }
     @media (min-width: 661px) { html { scrollbar-gutter: stable both-edges; } }
     @media (max-width: 660px) {
@@ -113,6 +119,7 @@
         <label><input type="radio" name="agent" value="gpt" checked> Codex</label>
         <label><input type="radio" name="agent" value="claude"> Claude</label>
         <label><input type="radio" name="agent" value="gemini"> Gemini</label>
+        <label><input type="radio" name="agent" value="junie"> Junie</label>
       </div>
       <output id="agent-stats"></output>
     </fieldset>

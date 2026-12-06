@@ -10,6 +10,13 @@ const result = await build({
   write: false,
 });
 const javascript = result.outputFiles[0].contents;
+const arcadeFonts = new Map(await Promise.all([400, 700].map(async weight => [
+  `/fonts/bitcount-prop-single-${weight}.ttf`,
+  await readFile(new URL(`../../public/fonts/bitcount-prop-single-${weight}.ttf`, import.meta.url)),
+])));
+for (const weight of [400, 600, 700]) {
+  arcadeFonts.set(`/fonts/chakra-petch-${weight}.ttf`, await readFile(new URL(`../../public/fonts/chakra-petch-${weight}.ttf`, import.meta.url)));
+}
 const port = 4173;
 const icons = new Map(await Promise.all(['pycharm', 'clion', 'intellij-idea', 'webstorm'].map(async (id) => [
   `/icons/${id}.svg`, await readFile(new URL(`./icons/${id}.svg`, import.meta.url)),
@@ -22,6 +29,9 @@ createServer((request, response) => {
   } else if (request.url === '/demo.js') {
     response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
     response.end(javascript);
+  } else if (arcadeFonts.has(request.url)) {
+    response.writeHead(200, { 'Content-Type': 'font/ttf' });
+    response.end(arcadeFonts.get(request.url));
   } else if (icons.has(request.url)) {
     response.writeHead(200, { 'Content-Type': 'image/svg+xml' });
     response.end(icons.get(request.url));
@@ -30,5 +40,5 @@ createServer((request, response) => {
     response.end();
   }
 }).listen(port, '0.0.0.0', () => {
-  console.log(`Probna igra: http://localhost:${port}/`);
+  console.log(`Game demo: http://localhost:${port}/`);
 });

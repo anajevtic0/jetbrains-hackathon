@@ -11,6 +11,7 @@ import { ScoresService, createRunId, type SubmitStatus } from './scores.service'
 export class EndScreenComponent {
   readonly result = input.required<RoundResult>();
   readonly playAgain = output<void>();
+  readonly showLeaderboard = output<void>();
   readonly goHome = output<void>();
 
   protected readonly scores = inject(ScoresService);
@@ -23,6 +24,13 @@ export class EndScreenComponent {
   protected readonly isLocked = computed(() => {
     const status = this.submitStatus();
     return status === 'submitting' || status === 'synced' || status === 'queued';
+  });
+  protected readonly performanceMessage = computed(() => {
+    const { bestCombo, savingsPct, score } = this.result();
+    if (bestCombo >= 7) return 'Great streak! You linked IDE nodes with skill.';
+    if (savingsPct >= 50) return 'Smart IDE connections saved plenty of tokens.';
+    if (score >= 1000) return 'Nice flight! Keep building your combo.';
+    return 'The next round is another chance to build a combo.';
   });
 
   constructor() {

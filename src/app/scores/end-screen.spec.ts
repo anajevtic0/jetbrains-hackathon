@@ -37,22 +37,20 @@ describe('EndScreenComponent', () => {
     fetchSpy.mockRestore();
   });
 
-  it('submits nickname and renders nickname + score leaderboard alongside student CTA', async () => {
+  it('shows the result and submits the same score alongside student CTA', async () => {
     const fixture = TestBed.createComponent(EndScreenComponent);
     fixture.componentRef.setInput('result', sampleResult);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(el.textContent).toContain('Ana');
-    });
-
-    expect(el.querySelectorAll('.end-column').length).toBe(2);
+    expect(el.querySelector('#round-title')?.textContent).toContain('Round complete');
     expect(el.querySelector('.savings-headline')?.textContent).toContain('61%');
+    expect(el.querySelector('.performance-message')?.textContent).toContain('Great streak');
+    expect(el.querySelectorAll('.run-metrics strong').length).toBe(3);
     expect(el.querySelector<HTMLAnchorElement>('.student-cta')?.href).toBe('https://www.jetbrains.com/academy/student-pack/');
     expect(el.querySelector<HTMLAnchorElement>('.air-link')?.href).toBe('https://www.jetbrains.com/air/ides/');
-    expect(Array.from(el.querySelectorAll('.lb-head span'), (s) => s.textContent?.trim())).toEqual(['#', 'NICKNAME', 'SCORE']);
+    expect(el.querySelector('.action-primary')?.textContent).toContain('Play again');
+    expect(el.querySelector('.action-leaderboard')?.textContent).toContain('Leaderboard');
 
     fetchSpy
       .mockResolvedValueOnce(
@@ -87,7 +85,6 @@ describe('EndScreenComponent', () => {
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(el.textContent).toContain('Score saved to the leaderboard.');
-      expect(el.textContent).toContain('Marko');
       expect(el.textContent).toContain('1900');
       expect(input.disabled).toBe(true);
     });

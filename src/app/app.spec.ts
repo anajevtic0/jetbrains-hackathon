@@ -35,7 +35,7 @@ describe('App', () => {
     expect(compiled.querySelectorAll('.home-view button').length).toBe(1);
   });
 
-  it('starts a round directly from the minimal agent selection screen', async () => {
+  it('shows the existing powers before starting with the selected agent', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     fixture.detectChanges();
@@ -46,10 +46,10 @@ describe('App', () => {
     fixture.detectChanges();
 
     const selection = fixture.nativeElement as HTMLElement;
-    expect(selection.querySelectorAll('.agent-card').length).toBe(3);
+    expect(selection.querySelectorAll('.agent-card').length).toBe(4);
     expect(Array.from(selection.querySelectorAll('app-agent-avatar'), avatar => avatar.getAttribute('data-agent')))
-      .toEqual(['gpt', 'claude', 'gemini']);
-    expect(selection.querySelectorAll('app-agent-avatar canvas').length).toBe(3);
+      .toEqual(['gpt', 'claude', 'gemini', 'junie']);
+    expect(selection.querySelectorAll('app-agent-avatar canvas').length).toBe(4);
     expect(selection.querySelector('.eyebrow')).toBeNull();
     expect(selection.querySelector('.selection-view h1')).toBeNull();
     expect(selection.querySelector('.section-description')).toBeNull();
@@ -65,6 +65,19 @@ describe('App', () => {
     selection.querySelectorAll<HTMLButtonElement>('.agent-card')[1].click();
     fixture.detectChanges();
 
+    expect(selection.querySelector('.power-guide')).not.toBeNull();
+    expect(selection.querySelectorAll('.guide-grid-ide .guide-card')).toHaveLength(4);
+    expect(selection.querySelectorAll('.guide-grid-items .guide-card')).toHaveLength(6);
+    expect(selection.textContent).toContain('Smart Boost');
+    expect(selection.textContent).toContain('Clean Build');
+    selection.querySelector<HTMLButtonElement>('.guide-back')!.click();
+    fixture.detectChanges();
+    expect(selection.querySelector('.agent-grid')).not.toBeNull();
+    expect(app.selectedAgent()).toBe(chosenAgent);
+    selection.querySelectorAll<HTMLButtonElement>('.agent-card')[1].click();
+    fixture.detectChanges();
+    selection.querySelector<HTMLButtonElement>('.guide-start')!.click();
+    fixture.detectChanges();
     expect(selection.querySelector('app-game-screen')).not.toBeNull();
     expect(app.selectedAgent()).toBe(chosenAgent);
   });
@@ -108,7 +121,7 @@ describe('App', () => {
     fixture.destroy();
   });
 
-  it('renders the two-column end screen with student CTA and nickname+score leaderboard', async () => {
+  it('opens the leaderboard from results and starts another round with the same agent', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -124,6 +137,8 @@ describe('App', () => {
     try {
       const fixture = TestBed.createComponent(App);
       await fixture.whenStable();
+
+      (fixture.componentInstance as unknown as { selectedAgent: { set: (agent: string) => void } }).selectedAgent.set('claude');
 
       (fixture.componentInstance as unknown as {
         finishRound: (r: { trackId: string; score: number; bestCombo: number; durationMs: number; savingsPct: number; reason: 'tokens' }) => void;
@@ -142,17 +157,31 @@ describe('App', () => {
       const el = fixture.nativeElement as HTMLElement;
       expect(el.querySelector('app-end-screen')).not.toBeNull();
       expect(el.querySelector('.topbar')).toBeNull();
-      expect(el.textContent).not.toContain('RUN COMPLETE');
-      expect(el.querySelectorAll('.end-column').length).toBe(2);
+      expect(el.querySelector('#round-title')?.textContent).toContain('Round complete');
       expect(el.textContent).toContain('52%');
       expect(el.querySelector<HTMLAnchorElement>('.student-cta')?.href).toContain('jetbrains.com/academy/student-pack');
       expect(el.querySelector('#player-nickname')).not.toBeNull();
 
-      await vi.waitFor(() => {
-        fixture.detectChanges();
-        expect(el.textContent).toContain('kodee-2741');
-        expect(el.textContent).toContain('1840');
-      });
+      const nickname = el.querySelector<HTMLInputElement>('#player-nickname')!;
+      nickname.value = 'Marko';
+      nickname.dispatchEvent(new Event('input'));
+      el.querySelector<HTMLButtonElement>('.action-leaderboard')!.click();
+      fixture.detectChanges();
+      expect(el.querySelector('.leaderboard-view')).not.toBeNull();
+      expect(el.querySelector('#leaderboard-title')?.textContent).toContain('Leaderboard');
+      expect(el.querySelector('.board-badge')?.textContent).toContain('TOP 10');
+      expect(el.querySelector('.back-link')?.textContent).toContain('Back to results');
+      expect(el.querySelector('app-end-screen')?.hasAttribute('hidden')).toBe(true);
+      el.querySelector<HTMLButtonElement>('.back-link')!.click();
+      fixture.detectChanges();
+      expect(el.querySelector('app-end-screen')?.hasAttribute('hidden')).toBe(false);
+      expect(el.querySelector<HTMLInputElement>('#player-nickname')?.value).toBe('Marko');
+
+      el.querySelector<HTMLButtonElement>('.action-primary')!.click();
+      fixture.detectChanges();
+      expect(el.querySelector('app-game-screen')).not.toBeNull();
+      expect((fixture.componentInstance as unknown as { selectedAgent: () => string }).selectedAgent()).toBe('claude');
+      expect(el.querySelector('app-end-screen')).toBeNull();
     } finally {
       fetchSpy.mockRestore();
     }

@@ -70,6 +70,7 @@ export class ScoresService implements OnDestroy {
   readonly entries = signal<LeaderboardEntry[]>([]);
   readonly source = signal<'live' | 'cached' | 'empty'>('empty');
   readonly loading = signal(false);
+  readonly loadError = signal(false);
   readonly pendingCount = signal(0);
 
   private dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -96,6 +97,7 @@ export class ScoresService implements OnDestroy {
 
   async loadLeaderboard(boardId = DEFAULT_BOARD_ID): Promise<void> {
     this.loading.set(true);
+    this.loadError.set(false);
 
     const cached = await this.readCachedLeaderboard(boardId);
     if (cached && cached.entries.length > 0 && this.entries().length === 0) {
@@ -119,6 +121,7 @@ export class ScoresService implements OnDestroy {
       this.entries.set(list);
       this.source.set('live');
     } catch {
+      this.loadError.set(true);
       const latestCached = cached ?? (await this.readCachedLeaderboard(boardId));
       if (latestCached && latestCached.entries.length > 0) {
         this.entries.set(latestCached.entries);

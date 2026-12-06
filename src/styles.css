@@ -1,11 +1,32 @@
 @import './app/app.css';
 
+@font-face { font-family: 'Chakra Petch'; src: url('/fonts/chakra-petch-400.ttf') format('truetype'); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Chakra Petch'; src: url('/fonts/chakra-petch-600.ttf') format('truetype'); font-style: normal; font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Chakra Petch'; src: url('/fonts/chakra-petch-700.ttf') format('truetype'); font-style: normal; font-weight: 700; font-display: swap; }
+
+@font-face {
+  font-family: 'Bitcount Prop Single';
+  src: url('/fonts/bitcount-prop-single-400.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Bitcount Prop Single';
+  src: url('/fonts/bitcount-prop-single-700.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
 * { box-sizing: border-box; }
 
 :root {
   color-scheme: dark;
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --font-sans: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Chakra Petch', ui-monospace, monospace;
+  --font-arcade: 'Chakra Petch', ui-sans-serif, sans-serif;
   font-family: var(--font-sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
