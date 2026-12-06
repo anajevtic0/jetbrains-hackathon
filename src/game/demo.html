@@ -6,38 +6,102 @@
   <title>Air Slingshot</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; color: #f0edff; background: #11131d; font: 16px system-ui; }
+    body { margin: 0; color: #e4f2f0; background: #090f16; font: 16px system-ui; }
     main { width: min(100%, 950px); margin: 0 auto; padding: clamp(13px, 3vw, 36px); }
-    header, dl { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    header { min-height: 54px; margin-bottom: 14px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; margin-bottom: 12px; }
     h1 { margin: 0; font-size: clamp(1.65rem, 5vw, 2.7rem); letter-spacing: -.05em; }
-    dl { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 10px; gap: 6px; }
-    dl div { padding: 8px clamp(8px, 2vw, 16px); background: #1f2332; border: 1px solid #303549; border-radius: 8px; }
-    dt { color: #bac0d6; font: .72rem ui-monospace, monospace; }
-    dd { margin: 5px 0 0; color: #e6dfff; font: bold clamp(1rem, 3vw, 1.25rem) ui-monospace, monospace; }
-    canvas { width: 100%; aspect-ratio: 2 / 1; height: auto; display: block; border-radius: 10px; outline: 1px solid #3b4057; }
-    button { border: 0; border-radius: 7px; padding: 11px 16px; background: #c4b4ff; color: #181428; white-space: nowrap; font: bold 15px system-ui; }
-    fieldset { margin: 0 0 12px; padding: 8px 10px; border: 1px solid #454966; border-radius: 9px; }
-    legend { color: #e0def3; font-size: .82rem; }
-    .agent-options { display: flex; flex-wrap: wrap; gap: 8px; }
-    .agent-options label { color: #e9e8fd; background: #242841; border-radius: 6px; padding: 6px 9px; cursor: pointer; }
-    input[type=radio] { accent-color: #c4b4ff; }
-    #agent-stats, #rate { font-size: .75rem; color: #bbc5df; }
-    #agent-stats { display: block; margin-top: 7px; }
-    progress { width: 100%; height: 6px; accent-color: #c4b4ff; }
-    progress[data-connected=true], progress[data-effect=refill] { accent-color: #79f0b5; }
-    progress[data-effect=damage] { accent-color: #ff6d8e; }
+    .hud { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)); gap: 7px; margin: 0 0 8px; }
+    .metric {
+      --cut: 8px;
+      --frame: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut),
+        100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+      display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 5px;
+      align-items: baseline; gap: 4px 7px; padding: 8px 12px; position: relative; isolation: isolate;
+    }
+    .metric::before, .metric::after { content: ''; position: absolute; clip-path: var(--frame); z-index: -1; }
+    .metric::before { inset: 0; background: linear-gradient(135deg, var(--rim), #23383d 58%, var(--rim)); }
+    .metric::after { inset: 1px; background: #101c24; }
+    .metric--time { --accent: #82eff7; --rim: #3b9295; }
+    .metric--tokens { --accent: #ffc857; --rim: #8d7341; }
+    .metric--score { --accent: #e2f3f1; --rim: #46636b; }
+    .metric--combo { --accent: #b3f872; --rim: #638a49; }
+    dt { color: var(--accent); font: 700 .72rem ui-monospace, monospace; text-transform: uppercase; }
+    dd { margin: 0; justify-self: end; color: #f1faf8; font: 800 clamp(1rem, 3vw, 1.42rem)/1.1 ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #combo { color: var(--accent); }
+    .token-reading { display: flex; align-items: baseline; gap: 6px; justify-self: end; }
+    .token-bar { grid-column: 1 / -1; justify-self: stretch; }
+    #rate { color: #b9ccce; font: .69rem ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    progress {
+      --fill: var(--accent);
+      appearance: none; display: block; width: 100%; height: 5px;
+      border: 0; background: #31424a; accent-color: var(--fill);
+      mask-image: repeating-linear-gradient(to right, #000 0 calc(10% - 2px), transparent calc(10% - 2px) 10%);
+    }
+    progress::-webkit-progress-bar { background: #31424a; }
+    progress::-webkit-progress-value { background: var(--fill); }
+    progress::-moz-progress-bar { background: var(--fill); }
+    progress[data-connected=true], progress[data-effect=refill] { --fill: #8eefad; }
+    progress[data-effect=damage], progress[data-low=true] { --fill: #ff718e; }
+    .token-warning { display: none; }
+    .metric--tokens:has(progress[data-low=true]) { --accent: #ff9eb0; --rim: #e4667e; }
+    .metric--tokens:has(progress[data-low=true]) .token-warning { display: inline; }
+    .metric--tokens:has(progress[data-low=true]) #tokens { color: var(--accent); }
+    .viewport { width: min(100%, 177.7778svh); aspect-ratio: 16 / 9; margin-inline: auto; }
+    canvas { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 4px; outline: 1px solid #34555a; }
+    button { min-height: 48px; border: 1px solid #a9f987; border-radius: 4px; padding: 10px 15px; background: #b3f872; color: #112112; white-space: nowrap; font: bold 15px system-ui; cursor: pointer; }
+    :focus-visible { outline: 2px solid #82eff7; outline-offset: 3px; }
+    fieldset { margin: 0 0 10px; padding: 6px 9px 7px; border: 1px solid #34555a; border-radius: 4px; }
+    legend { color: #d7e7e6; font-size: .8rem; }
+    .agent-options { display: flex; flex-wrap: wrap; gap: 6px; }
+    .agent-options label { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; background: #16272c; border-radius: 3px; padding: 5px 8px; cursor: pointer; }
+    input[type=radio] { accent-color: #b3f872; }
+    #agent-stats { display: block; margin-top: 5px; color: #b9ccce; font-size: .75rem; }
     #status[data-effect=damage] { color: #ff9eb3; }
     #status[data-effect=refill] { color: #8dffc2; }
     #status[data-effect=turbo] { color: #ffd289; }
     #status[data-effect=shield], #status[data-effect=shield-hit] { color: #84fff0; }
+    #status[data-effect=magnet] { color: #91caff; }
+    #status[data-effect=item] { color: #dfbfff; }
+    .powers { display: flex; flex-wrap: wrap; gap: 5px; pointer-events: none; }
+    .powers:has(output:not([hidden])) { margin-top: 7px; }
+    .powers output { padding: 4px 7px; border: 1px solid currentColor; border-radius: 3px; background: #101c24; font: bold .7rem system-ui; font-variant-numeric: tabular-nums; }
+    .powers [hidden] { display: none; }
+    #boost { color: #ff9dc1; }
+    #guard { color: #84fff0; }
+    #magnet { color: #a2d0ff; }
+    #power-event { color: #dfbfff; }
+    #power-event[data-effect=refill] { color: #8dffc2; }
+    #power-event[data-effect=shield-hit] { color: #84fff0; }
+    #item-buffs { color: #dfbfff; }
     footer { color: #aab0c9; font-size: .72rem; }
     footer a { color: inherit; }
-    #status { min-height: 2.6em; margin-bottom: 4px; color: #b2e7ff; }
+    #status { min-height: 1.4em; margin: 8px 0 4px; color: #b2e7ff; font-size: .9rem; }
+    #chain { color: #caffac; }
     #controls { color: #c5cade; font-size: .91rem; margin: 4px 0 14px; }
-    #result { background: #212537; padding: 12px 16px; border-radius: 8px; }
+    #result { margin: 8px 0 10px; background: #101c24; border: 1px solid #34555a; border-left: 3px solid #83f52b; padding: 9px 12px; border-radius: 4px; }
     #result h2, #result p { margin: 4px 0; }
-    @media (max-width: 540px) { canvas { aspect-ratio: 1.15; } }
+    #metrics { font-variant-numeric: tabular-nums; }
+    @media (min-width: 661px) { html { scrollbar-gutter: stable both-edges; } }
+    @media (max-width: 660px) {
+      .hud { gap: 5px; }
+      .metric { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr 5px; align-items: start; gap: 3px; padding: 7px 7px 6px; }
+      dt { font-size: .66rem; }
+      dd, .token-reading { justify-self: start; }
+      .token-reading { align-self: start; gap: 3px; }
+      #rate { font-size: .58rem; }
+    }
+    @media (orientation: landscape) and (max-height: 550px) {
+      main { display: grid; grid-template-columns: clamp(180px, 27vw, 244px) minmax(0, 1fr); gap: 0 12px; padding: 8px; }
+      main > :not(.stage) { grid-column: 1; }
+      header { flex-wrap: wrap; }
+      fieldset { min-width: 0; }
+      .hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric { grid-template-columns: minmax(0, 1fr); }
+      dd, .token-reading { justify-self: start; }
+      .stage { grid-column: 2; grid-row: 1 / span 8; align-self: start; position: sticky; top: 8px; }
+      .viewport { width: min(100%, calc((100svh - 16px) * 16 / 9)); }
+    }
+    @media (max-width: 355px) { .token-reading { flex-wrap: wrap; } }
   </style>
 </head>
 <body>
@@ -46,23 +110,37 @@
     <fieldset id="agents">
       <legend>Izaberi agenta</legend>
       <div class="agent-options">
-        <label><input type="radio" name="agent" value="gpt" checked> GPT</label>
+        <label><input type="radio" name="agent" value="gpt" checked> Codex</label>
         <label><input type="radio" name="agent" value="claude"> Claude</label>
         <label><input type="radio" name="agent" value="gemini"> Gemini</label>
       </div>
       <output id="agent-stats"></output>
     </fieldset>
-    <dl>
-      <div><dt>Vreme</dt><dd id="time">30 s</dd></div>
-      <div><dt>Tokeni</dt><dd id="tokens">100</dd><small id="rate">−3/s</small><progress id="token-meter" max="100" value="100" aria-label="Preostali tokeni"></progress></div>
-      <div><dt>Poeni</dt><dd id="score">0</dd></div>
-      <div><dt>Combo</dt><dd id="combo">×0</dd></div>
+    <dl class="hud">
+      <div class="metric metric--time"><dt>Vreme</dt><dd id="time">—</dd></div>
+      <div class="metric metric--tokens">
+        <dt>Tokeni <span class="token-warning" role="img" aria-label="Malo tokena">!</span></dt>
+        <dd class="token-reading"><span id="tokens">—</span><small id="rate"></small></dd>
+        <dd class="token-bar"><progress id="token-meter" max="100" aria-label="Preostali tokeni"></progress></dd>
+      </div>
+      <div class="metric metric--score"><dt>Poeni</dt><dd id="score">—</dd></div>
+      <div class="metric metric--combo"><dt>Combo</dt><dd id="combo">—</dd></div>
     </dl>
-    <canvas width="840" height="420" aria-label="Staza kroz editor koda"></canvas>
+    <div class="stage">
+      <div class="viewport"><canvas width="1280" height="720" aria-label="Staza kroz editor koda"></canvas></div>
+      <aside class="powers" aria-label="Aktivne moći">
+        <output id="boost" aria-live="off" hidden></output>
+        <output id="guard" aria-live="off" hidden></output>
+        <output id="magnet" aria-live="off" hidden></output>
+        <output id="power-event" aria-live="off" hidden></output>
+        <output id="item-buffs" aria-live="off" hidden></output>
+        <output id="chain" aria-live="off" hidden></output>
+      </aside>
+    </div>
     <p id="status" role="status"></p>
-    <p id="controls">Dodir ili Space za skok. Drži u skoku da se povežeš preko Air-a.</p>
     <section id="result" hidden aria-live="polite"><h2>Kraj runde</h2><p id="metrics"></p></section>
-    <footer><a href="https://www.jetbrains.com/">Copyright © 2026 JetBrains s.r.o.</a> PyCharm, CLion, IntelliJ IDEA and their logos are trademarks of JetBrains s.r.o.</footer>
+    <p id="controls">Dodir, klik ili Space za skok. Kad čvor zasvetli i piše „ZAKAČI SE“, pritisni ponovo. Drži za zamah i pusti na zelenom luku.</p>
+    <footer><a href="https://www.jetbrains.com/">Copyright © 2026 JetBrains s.r.o.</a> PyCharm, CLion, IntelliJ IDEA, WebStorm and their logos are trademarks of JetBrains s.r.o.</footer>
   </main>
   <script type="module" src="./demo.js"></script>
 </body>
