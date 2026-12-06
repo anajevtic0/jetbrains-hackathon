@@ -27,7 +27,7 @@ describe('Air Slingshot runner', () => {
     const game = createGame(soloTrack);
     advanceTo(game, 1200);
     expect(getSnapshot(game).phase).toBe('running');
-    expect(game.tokens).toBeCloseTo(100 - 3 * game.elapsedSeconds - 8);
+    expect(game.tokens).toBeCloseTo(100 - 6 * game.elapsedSeconds - 8);
     expect(game.score).toBe(0);
     expect(game.linkedNode).toBeNull();
   });
@@ -39,7 +39,7 @@ describe('Air Slingshot runner', () => {
     setHold(game, false);
     advanceTo(game, 1200);
     expect(game.score).toBe(50);
-    expect(game.tokens).toBeCloseTo(100 - 3 * game.elapsedSeconds);
+    expect(game.tokens).toBeCloseTo(100 - 6 * game.elapsedSeconds);
     expect(game.linkedNode).toBeNull();
   });
 
@@ -57,7 +57,7 @@ describe('Air Slingshot runner', () => {
 
       const spent = game.spentTokens;
       step(game, 0.1);
-      expect(game.spentTokens - spent).toBeCloseTo(0.045);
+      expect(game.spentTokens - spent).toBeCloseTo(0.09);
       while (game.linkedNode && game.swingAngle < RELEASE_ANGLE) step(game, tick);
       setHold(game, false);
       expect(game.linkedNode).toBeNull();
@@ -157,7 +157,7 @@ describe('Air Slingshot runner', () => {
     expect(game.tokens).toBeCloseTo(tokens - (game.spentTokens - spent) - 8);
   });
 
-  it.each<AgentId>(['gpt', 'claude', 'gemini'])('agent %s može da završi 30 sekundi', (agent) => {
+  it.each<AgentId>(['gpt', 'claude', 'gemini'])('agent %s završava rundu pražnjenjem tokena oko 30 sekundi', (agent) => {
     const game = createGame(soloTrack, agent);
     while (!game.result) {
       const next = soloTrack.nodes[game.nextNodeIndex];
@@ -171,7 +171,9 @@ describe('Air Slingshot runner', () => {
       }
       step(game, tick);
     }
-    expect(game.result).toMatchObject({ durationMs: 30000, reason: 'time' });
+    expect(game.result?.reason).toBe('tokens');
+    expect(game.result!.durationMs).toBeGreaterThanOrEqual(25000);
+    expect(game.result!.durationMs).toBeLessThanOrEqual(35000);
     expect(game.result!.savingsPct).toBeGreaterThan(15);
     expect(game.score).toBeGreaterThan(2000);
     expect(game.bestCombo).toBeGreaterThanOrEqual(3);
@@ -267,6 +269,14 @@ describe('Air Slingshot runner', () => {
     expect(game.result).toMatchObject({ reason: 'tokens', savingsPct: 0 });
     expect(game.elapsedSeconds).toBeLessThan(30);
     expect(game.tokens).toBe(0);
+  });
+
+  it('ne prekida rundu na 30 sekundi dok rezervoar nije prazan', () => {
+    const game = createGame({ ...soloTrack, nodes: [], obstacles: [], pickups: [], platforms: [] });
+    game.tokens = 1000;
+    while (game.elapsedSeconds <= 30 && !game.result) step(game, tick);
+    expect(game.elapsedSeconds).toBeGreaterThan(30);
+    expect(game.result).toBeNull();
   });
 
   it('prati uzbrdicu i nizbrdicu dok trči po tlu', () => {

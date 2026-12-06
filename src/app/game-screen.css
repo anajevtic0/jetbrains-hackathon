@@ -14,11 +14,9 @@
   align-items: center;
 }
 
-.game-controls i { width: 7px; height: 7px; border-radius: 50%; background: #81f3bf; box-shadow: 0 0 12px #81f3bf99; }
-
 .game-hud {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1px;
   overflow: hidden;
   margin-bottom: 8px;
@@ -90,7 +88,6 @@ canvas {
   font: 9px var(--font-mono);
   letter-spacing: .08em;
 }
-.game-controls span:last-child { display: flex; align-items: center; gap: 8px; color: #a8eacb; }
 kbd { padding: 4px 6px; border: 1px solid #ffffff28; border-radius: 4px; color: #e4e0fa; background: #ffffff08; font: inherit; }
 
 @media (max-width: 620px) {

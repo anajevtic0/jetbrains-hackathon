@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { agents, type AgentId, type RoundResult } from '../game';
+import { AgentAvatarComponent } from './agent-avatar';
 import { AttractCanvasComponent } from './attract-canvas';
 import { GameScreenComponent } from './game-screen';
 
@@ -9,9 +10,6 @@ interface AgentOption {
   id: AgentId;
   name: string;
   color: string;
-  speed: number;
-  jump: number;
-  cost: number;
 }
 
 interface DemoScore {
@@ -22,7 +20,7 @@ interface DemoScore {
 }
 
 @Component({
-  imports: [AttractCanvasComponent, GameScreenComponent],
+  imports: [AgentAvatarComponent, AttractCanvasComponent, GameScreenComponent],
   selector: 'app-root',
   templateUrl: './app-shell.html',
 })
@@ -32,7 +30,8 @@ export class App {
   protected readonly result = signal<RoundResult | null>(null);
   protected readonly agentOptions: AgentOption[] = (Object.keys(agents) as AgentId[]).map((id) => ({
     id,
-    ...agents[id],
+    name: agents[id].name,
+    color: agents[id].color,
   }));
   protected readonly demoScores: DemoScore[] = [
     { nickname: 'kodee-2741', agent: 'Claude', score: 1840, combo: 7 },
@@ -47,11 +46,8 @@ export class App {
     this.screen.set('agents');
   }
 
-  protected selectAgent(agent: AgentId): void {
+  protected startGame(agent: AgentId = this.selectedAgent()): void {
     this.selectedAgent.set(agent);
-  }
-
-  protected startGame(): void {
     this.result.set(null);
     this.screen.set('game');
   }
@@ -69,10 +65,6 @@ export class App {
 
   protected showLeaderboard(): void {
     this.screen.set('leaderboard');
-  }
-
-  protected selectedAgentName(): string {
-    return agents[this.selectedAgent()].name;
   }
 
   protected playAgain(): void {

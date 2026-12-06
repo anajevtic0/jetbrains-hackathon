@@ -228,3 +228,27 @@ export function drawAgentSprite(ctx: CanvasRenderingContext2D, frame: AgentFrame
   ctx.fillRect(hand[0] - 1, hand[1] - 1, 2, 2);
   ctx.restore();
 }
+
+export function drawAgentAvatar(canvas: HTMLCanvasElement, agent: AgentId): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const frame: AgentFrame = {
+    art: art[agent],
+    origin: { x: 0, y: 0 },
+    pose: idle,
+    damaged: false,
+    armSide: 1,
+    hand: idle.gloves[1],
+    offHand: idle.gloves[0],
+    landing: null,
+    handWorld: { x: 0, y: 0 },
+  };
+
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height * 0.875);
+  ctx.scale(2.5, 2.5);
+  drawAgentSprite(ctx, frame);
+  ctx.restore();
+}

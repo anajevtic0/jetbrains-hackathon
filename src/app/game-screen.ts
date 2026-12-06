@@ -35,11 +35,6 @@ export class GameScreenComponent implements AfterViewInit, OnDestroy {
     this.gameController?.destroy();
   }
 
-  protected remainingTime(): string {
-    const remaining = Math.ceil(this.snapshot()?.remainingSeconds ?? soloTrack.durationSeconds);
-    return `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
-  }
-
   protected tokenWidth(): string {
     return `${Math.max(0, Math.min(100, this.snapshot()?.tokens ?? 100))}%`;
   }

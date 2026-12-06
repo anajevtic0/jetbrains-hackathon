@@ -57,7 +57,6 @@ export interface GameTrack {
   id: string;
   startX?: number;
   groundY: number;
-  durationSeconds: number;
   speed: number;
   nodes: readonly GameNode[];
   obstacles: readonly Obstacle[];
@@ -130,7 +129,6 @@ export const soloTrack: GameTrack = {
   startX: 700,
   groundY,
   terrain,
-  durationSeconds: 30,
   speed: 375,
   nodes: stages.map((stage, index) => ({
     id: `ide-${index + 1}`,
@@ -186,8 +184,8 @@ const JUMP_SPEED = 545;
 const GRAVITY = 1300;
 const SMART_BOOST_PERCENT = 15;
 const PRESS_GRACE_SECONDS = 0.09;
-const RUN_COST = 3;
-const AIR_COST = 0.45;
+const RUN_COST = 6;
+const AIR_COST = 0.9;
 const EPSILON = 1e-9;
 
 export interface RoundResult {
@@ -196,7 +194,7 @@ export interface RoundResult {
   bestCombo: number;
   durationMs: number;
   savingsPct: number;
-  reason: 'time' | 'tokens';
+  reason: 'tokens';
 }
 
 export interface Game {
@@ -501,7 +499,7 @@ export function step(game: Game, dtSeconds: number): void {
   const rate = (game.linkedNode ? AIR_COST : RUN_COST) * stats.cost;
   const slowedTime = Math.min(dtSeconds, game.breakpointSeconds);
   game.breakpointSeconds -= slowedTime;
-  const dt = Math.min(dtSeconds - slowedTime * 0.45, game.track.durationSeconds - game.elapsedSeconds, game.tokens / rate);
+  const dt = Math.min(dtSeconds - slowedTime * 0.45, game.tokens / rate);
   game.elapsedSeconds += dt;
   const cost = rate * dt;
   game.spentTokens += cost;
@@ -553,17 +551,15 @@ export function step(game: Game, dtSeconds: number): void {
     advanceObstacles(game);
   }
 
-  const timedOut = game.elapsedSeconds >= game.track.durationSeconds - EPSILON;
-  if (timedOut || game.tokens <= EPSILON) {
-    if (timedOut) game.elapsedSeconds = game.track.durationSeconds;
-    if (game.tokens <= EPSILON) game.tokens = 0;
+  if (game.tokens <= EPSILON) {
+    game.tokens = 0;
     game.result = {
       trackId: game.track.id,
       score: game.score,
       bestCombo: game.bestCombo,
       durationMs: Math.round(game.elapsedSeconds * 1000),
       savingsPct: Math.max(0, Math.min(85, Math.round(100 * (1 - game.spentTokens / (RUN_COST * stats.cost * game.elapsedSeconds))))),
-      reason: timedOut ? 'time' : 'tokens',
+      reason: 'tokens',
     };
   }
 }
@@ -578,7 +574,6 @@ export function getSnapshot(game: Game) {
     tokenRate: (game.linkedNode ? AIR_COST : RUN_COST) * agents[game.agent].cost,
     position: { ...game.position },
     elapsedSeconds: game.elapsedSeconds,
-    remainingSeconds: game.track.durationSeconds - game.elapsedSeconds,
     tokens: game.tokens,
     score: game.score,
     combo: game.combo,

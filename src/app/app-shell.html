@@ -21,45 +21,26 @@
       <app-attract-canvas aria-hidden="true" />
 
       <div class="hero-copy">
-        <p class="home-kicker"><span>JETBRAINS ARCADE</span><b>DEMO 001</b></p>
         <h1 class="arcade-title"><span>AIR</span><strong>SLINGSHOT</strong></h1>
-        <p class="home-tagline">POVEŽI. POLETI. PONOVI.</p>
         <button class="button button-primary home-start" type="button" (click)="showAgentSelection()">
           <span class="start-light" aria-hidden="true"></span>Započni rundu <span aria-hidden="true">↗</span>
         </button>
-        <div class="home-meta" aria-label="Arkadni demo">
-          <span><i></i> SISTEM SPREMAN</span><b>IGRAJ · 01</b>
-        </div>
       </div>
     </section>
   } @else if (screen() === 'agents') {
-    <section class="selection-view view-card">
-      <button class="back-link" type="button" (click)="showHome()">← Početna</button>
-      <p class="eyebrow"><span>KORAK 01</span> · IZABERI AGENTA</p>
-      <h1>Ko će <span>leteti?</span></h1>
-      <p class="section-description">Svaki agent ima svoj ritam. Izaberi saputnika za ovu rundu.</p>
-
-      <div class="agent-grid" role="radiogroup" aria-label="Izbor AI agenta">
+    <section class="selection-view">
+      <div class="agent-grid" role="group" aria-label="Izaberi agenta za rundu">
         @for (agent of agentOptions; track agent.id) {
           <button
             class="agent-card"
-            [class.selected]="selectedAgent() === agent.id"
             [style.--agent-color]="agent.color"
-            role="radio"
-            [attr.aria-checked]="selectedAgent() === agent.id"
+            [attr.aria-label]="'Igraj kao ' + agent.name"
             type="button"
-            (click)="selectAgent(agent.id)">
-            <span class="agent-card-top"><span class="agent-avatar">{{ agent.name.slice(0, 2) }}</span><span class="select-indicator">✓</span></span>
-            <strong>{{ agent.name }}</strong>
-            <span class="agent-caption">AI AGENT</span>
-            <span class="agent-stats"><span>RITAM <b>{{ agent.speed }}×</b></span><span>SKOK <b>{{ agent.jump }}×</b></span></span>
+            (click)="startGame(agent.id)">
+            <app-agent-avatar class="agent-avatar" [agent]="agent.id" [attr.data-agent]="agent.id" aria-hidden="true" />
+            <span class="agent-name">{{ agent.name }}</span>
           </button>
         }
-      </div>
-
-      <div class="selection-footer">
-        <p><span class="mini-spark">✳</span> Izbor se koristi samo za ovu probnu rundu.</p>
-        <button class="button button-primary" type="button" (click)="startGame()">Igraj kao {{ selectedAgentName() }} <span aria-hidden="true">→</span></button>
       </div>
     </section>
   } @else if (screen() === 'game') {

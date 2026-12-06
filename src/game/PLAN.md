@@ -1,10 +1,10 @@
 # Air Slingshot — plan za granu `game`
 
-## Aktuelni demo — runner od 30 sekundi
+## Aktuelni demo — runner sa rundom od oko 30 sekundi
 
-Agent automatski trči kroz editor koda. Kratak dodir ili Space pokreće skok, a držanje u skoku kači agenta Air zrakom za čvor u dometu. Codex troši 0,45 tokena/s uz vezu i 3 tokena/s van veze. PyCharm vraća do 12 tokena, CLion upija jedan udarac i čuva combo, IntelliJ IDEA povećava brzinu za 30% tokom dve sekunde, a WebStorm četiri sekunde privlači obližnje predmete. Čvorovi i predmeti daju nagradu jednom po rundi.
+Agent automatski trči kroz editor koda. Kratak dodir ili Space pokreće skok, a držanje u skoku kači agenta Air zrakom za čvor u dometu. Codex troši 0,9 tokena/s uz vezu i 6 tokena/s van veze. Runda se završava kada se rezervoar isprazni i tipično traje oko 30 sekundi; nema vremenskog odbrojavanja. PyCharm vraća do 12 tokena, CLion upija jedan udarac i čuva combo, IntelliJ IDEA povećava brzinu za 30% tokom dve sekunde, a WebStorm četiri sekunde privlači obližnje predmete. Čvorovi i predmeti daju nagradu jednom po rundi.
 
-Preskočena prepreka donosi 50 poena. Air veza donosi 100 × combo, do ×10. Sudar bez štita oduzima 8–10 tokena i do 80–160 poena, zavisno od prepreke, i prekida combo. Donja putanja ima uspone i udoline. Za gornju putanju igrač pušta Air vezu iznad platforme, sleće i može ponovo da skoči sa nje. Token Cache i Air Shield su pristupačniji na donjoj putanji. Gornja putanja nudi i Git Stash, Context Pack, Breakpoint i Clean Build. Breakpoint usporava simulaciju i sat runde za 45% tokom 2,5 stvarne sekunde. Runda se završava posle 30 sekundi aktivne igre ili pri praznom rezervoaru.
+Preskočena prepreka donosi 50 poena. Air veza donosi 100 × combo, do ×10. Sudar bez štita oduzima 8–10 tokena i do 80–160 poena, zavisno od prepreke, i prekida combo. Donja putanja ima uspone i udoline. Za gornju putanju igrač pušta Air vezu iznad platforme, sleće i može ponovo da skoči sa nje. Token Cache i Air Shield su pristupačniji na donjoj putanji. Gornja putanja nudi i Git Stash, Context Pack, Breakpoint i Clean Build. Breakpoint usporava simulaciju i obračun potrošnje za 45% tokom 2,5 stvarne sekunde. Trajanje se meri za rezultat, a tokene treba balansirati tako da tipična runda traje oko 30 sekundi.
 
 Codex ima osnovne statove, Claude sporije trči i skače više, a Gemini brže trči uz veću potrošnju. Stopa potrošnje oba režima prati izabranog agenta. Ušteda se poredi sa potrošnjom istog agenta van Air veze.
 
@@ -26,10 +26,10 @@ Markov deo je sve što se dešava od trenutka kada Angular preda Canvas i izabra
 
 | Korak | Implementacija | Kako znamo da radi |
 | --- | --- | --- |
-| Staza i oporavak | Fiksan raspored kroz tri IDE celine, čvorovi naizmenično gore i dole. Promašeni čvor ustupa mesto sledećem. Zid zadržava agenta u tunelu. Preopterećen čvor prvo treperi, zatim izbacuje agenta i traži nov pritisak. | Proći stazu 50 s pri maksimalnoj brzini bez ponestajanja čvorova. Posle preskakanja, udara ili izleta unazad i pri maloj brzini može se stići do novog čvora. |
+| Staza i oporavak | Fiksan raspored kroz tri IDE celine, čvorovi naizmenično gore i dole. Promašeni čvor ustupa mesto sledećem. Zid zadržava agenta u tunelu. Preopterećen čvor prvo treperi, zatim izbacuje agenta i traži nov pritisak. | Tipična runda traje oko 30 s, a staza omogućava da se igra nastavi do pražnjenja tokena. Posle preskakanja, udara ili izleta unazad i pri maloj brzini može se stići do novog čvora. |
 | Poeni | Prvo hvatanje vredi 0. Naredni validan prelaz vredi 100. Zeleno puštanje pa hvatanje neposredno sledećeg čvora donosi ukupno `100 × combo`, od ×1 do ×10. Svaki čvor bodovati jednom i pamtiti najveći combo. | Tri uzastopna zelena prelaza daju ukupno 600. Loše puštanje, preskok, nezaštićen sudar i preopterećenje prekidaju niz. Sledeći uspešan zeleni niz kreće od ×1. |
-| Tokeni i Token Cache | Početi sa 100 tokena. Let troši 3/s, orbita 0,45/s. Paket na fiksnoj poziciji daje 12 do ukupno 100, jednom po rundi. Posebno sabirati stvarno potrošene tokene. | Deset sekundi leta potroši 30 tokena, a deset sekundi orbite ukupno 4,5. Ponovni prolazak kroz pokupljeni paket nema efekta. |
-| Vreme, kraj i restart | Kratak uvod uz prvi čvor. Završiti na prvom od dva događaja — 50 s aktivne igre ili prazan rezervoar. Izračunati `savingsPct = round(100 × (1 − potrošeno / (3 × aktivneSekunde)))` u opsegu 0–85. Predati rezultat jednom. | Čist let daje 0% uštede, a vreme u pauzi ne ulazi u obračun. Proveriti oba kraja runde. Posle restarta vreme, tokeni, combo, čvorovi i paket imaju početne vrednosti. |
+| Tokeni i Token Cache | Početi sa 100 tokena. Let troši 6/s, orbita 0,9/s. Paket na fiksnoj poziciji daje 12 do ukupno 100, jednom po rundi. Posebno sabirati stvarno potrošene tokene. | Deset sekundi leta potroši 60 tokena, a deset sekundi orbite ukupno 9. Ponovni prolazak kroz pokupljeni paket nema efekta. |
+| Trajanje, kraj i restart | Kratak uvod uz prvi čvor. Završiti kada se rezervoar isprazni; trajanje se beleži, ali nema vremenskog limita. Balansirati da tipična partija traje oko 30 s. Izračunati `savingsPct = round(100 × (1 − potrošeno / (6 × aktivneSekunde)))` u opsegu 0–85. Predati rezultat jednom. | Čist let daje 0% uštede, a vreme u pauzi ne ulazi u obračun. Proveriti završetak zbog praznog rezervoara i da se posle restarta trajanje, tokeni, combo, čvorovi i paket vraćaju na početno stanje. |
 
 ## Etapa 3 — predaja podataka modulima `app` i `scores`
 

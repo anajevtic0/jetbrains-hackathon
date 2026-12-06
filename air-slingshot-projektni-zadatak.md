@@ -5,7 +5,7 @@
 
 Jednoigračku arkadu za telefone i tablete na JetBrains štandu. Igrač je mali AI agent, svetleća kapsula koja leti kroz stilizovan projekat. Drži ekran da se zakači Air laserom za IDE čvor, pa pusti kad putanja vodi ka sledećem čvoru. Dobri prelazi grade combo. Kad je agent povezan, sporije troši tokene.
 
-Posetilac otvori igru preko QR koda ili uzme pripremljeni tablet, odigra rundu do 50 sekundi i odmah vidi rezultat. Zajednička rang-lista omogućava da se igrači takmiče u različito vreme. Igra i rezultat rade lokalno posle prvog online učitavanja. Za štand su dovoljni pripremljeni tableti i odštampan QR ka javnom HTTPS linku.
+Posetilac otvori igru preko QR koda ili uzme pripremljeni tablet, odigra rundu koja tipično traje oko 30 sekundi i odmah vidi rezultat. Runda se završava kada se potroše tokeni; trajanje se beleži za rezultat, ali nema odbrojavanja koje prekida igru. Zajednička rang-lista omogućava da se igrači takmiče u različito vreme. Igra i rezultat rade lokalno posle prvog online učitavanja. Za štand su dovoljni pripremljeni tableti i odštampan QR ka javnom HTTPS linku.
 
 ### 2. Tehnologije i arhitektura
 
@@ -34,13 +34,13 @@ U razvoju `ng serve` prosleđuje `/api` lokalnom Expressu preko proxy konfigurac
 
 | Oznaka | Zahtev |
 |---|---|
-| **G1 — Runda** | Počinje pritiskom na **Igraj**, uz kratak uvod uz prvi čvor. Završava se na 50 sekundi ili kad tokeni padnu na nulu. Završetak snima rezultat jednom. **Igraj ponovo** vraća početno stanje bez čekanja na mrežu. |
-| **G2 — Staza** | Jedna staza, ista za sve na tabli. Ide sleva nadesno kroz tri celine. IntelliJ uvodi hvatanje, PyCharm ponavlja prelaz, DataGrip uvodi prepreke. IDE čvorovi su naizmenično gore i dole. Prvi zeleni prozor je širi. Raspored i brzinu podesiti tako da staza pokrije 50 sekundi igre i pri maksimalnoj brzini. |
+| **G1 — Runda** | Počinje pritiskom na **Igraj**, uz kratak uvod uz prvi čvor. Završava se kada tokeni padnu na nulu; cilj je da tipična partija traje oko 30 sekundi. Trajanje se beleži za rezultat, ali nema vremenskog limita. Završetak snima rezultat jednom. **Igraj ponovo** vraća početno stanje bez čekanja na mrežu. |
+| **G2 — Staza** | Jedna staza, ista za sve na tabli. Ide sleva nadesno kroz tri celine. IntelliJ uvodi hvatanje, PyCharm ponavlja prelaz, DataGrip uvodi prepreke. IDE čvorovi su naizmenično gore i dole. Prvi zeleni prozor je širi. Raspored i brzinu podesiti za tipičnu rundu od oko 30 sekundi, uz dovoljno staze za dobre prolaze i sakupljanje tokena. |
 | **G3 — Let i hvatanje** | Agent kreće napred kroz tunel. U letu ostavlja crveni trag. Kad je prst spušten i sledeći aktivni čvor u dometu, plavi Air laser ga zakači i agent krene po kružnici. Držanje malo pre ulaska u domet radi kao priprema za hvatanje. Otpušteni čvor se više ne može koristiti. |
 | **G4 — Puštanje** | Puštanje iz orbite nastavlja kretanje duž tangente, uz brzinu iz orbite ograničenu na opseg staze. Strelica crta isti smer koji će simulacija dati agentu. Pozeleni kad procenjena putanja može da dosegne sledeći čvor. Prvi prototip koristi pravolinijski let između čvorova, pa je dovoljan presek zraka sa zonom hvatanja ispred agenta. |
 | **G5 — Greške i oporavak** | Loše puštanje resetuje combo. Ako agent prođe čvor van dometa, staza aktivira sledeći i propušteni prelaz se preskače. Zid zadržava agenta u tunelu i resetuje combo. Čvor pred preopterećenje treperi, potom izbacuje agenta. Za novo hvatanje posle preopterećenja potreban je nov pritisak. Održati mogućnost oporavka pri letu unazad ili skoro nultoj brzini. |
 | **G6 — Poeni** | Prvo hvatanje u rundi služi za start. Svaki naredni validan prelaz daje 100 poena. Uspešan prelaz na neposredno sledeći čvor posle zelenog puštanja daje `100 × combo`, umesto osnovnih 100. Prvi takav prelaz je ×1, svaki sledeći povećava combo do ×10. Promašaj, sudar bez štita, preskočen čvor i preopterećenje prekidaju niz. Svaki čvor se boduje najviše jednom. |
-| **G7 — Tokeni** | Rezervoar počinje sa 100. Agent troši 3 tokena/s u letu i 0,45 tokena/s kad je povezan. Poruka **„−85% potrošnje dok si povezan“** odnosi se na pravilo igre. Na kraju izračunati `ušteda = 1 − potrošeno / (3 × aktivno trajanje u sekundama)`, gde `potrošeno` predstavlja zbir stvarno obračunate potrošnje pre dodavanja paketa. Zaokružiti na ceo procenat od 0 do 85. |
+| **G7 — Tokeni** | Rezervoar počinje sa 100. Agent troši 6 tokena/s u letu i 0,9 tokena/s kad je povezan. Poruka **„−85% potrošnje dok si povezan“** odnosi se na pravilo igre. Na kraju izračunati `ušteda = 1 − potrošeno / (6 × aktivno trajanje u sekundama)`, gde `potrošeno` predstavlja zbir stvarno obračunate potrošnje pre dodavanja paketa. Zaokružiti na ceo procenat od 0 do 85. |
 | **G8 — Power-upovi** | **Token Cache** je zlatni paket na putanji između čvorova. Dodirom vraća 12 tokena, do najviše 100. **Air Shield** je plavi prsten pre zone sa crvenim Halucinacijama. Upija prvi pogodak Halucinacije i čuva combo. Svaki pickup postoji jednom po rundi, na unapred zadatoj poziciji i bez dodatne kontrole. Token Cache ide u osnovnu verziju, štit i Halucinacije u završno doterivanje. |
 
 Jedan prelaz za prvi demo izgleda ovako. Agent uđe u domet IntelliJ-a → igrač drži → kuka se upali → strelica pozeleni ka PyCharmu → igrač pusti → u blizini PyCharma ponovo drži → dobije poene. Prvi ugao, smer rotacije, domet i udaljenost čvorova namestiti tako da je to izvodljivo i tastaturom i na telefonu.
@@ -48,7 +48,7 @@ Jedan prelaz za prvi demo izgleda ovako. Agent uđe u domet IntelliJ-a → igra�
 ### 4. Ekrani i kontrole
 
 - **Početna.** Ime igre, dugmad **Igraj** i **Rekordi**, instrukcija **Drži da se zakačiš. Pusti da poletiš.** Pozadina može da animira jedan prelaz u petlji.
-- **Igra.** Portretni prikaz je prvi prioritet na telefonu. Kamera prati agenta kroz tunel i ostavlja pregled prostora ispred njega. Na tabletu se koristi ista simulacija i skalira prikaz. Na ekranu su tokeni, vreme i combo/poeni. Strelica, oblik lasera i tekstualni signali pomažu da se stanje razume i bez oslanjanja samo na boju.
+- **Igra.** Portretni prikaz je prvi prioritet na telefonu. Kamera prati agenta kroz tunel i ostavlja pregled prostora ispred njega. Na tabletu se koristi ista simulacija i skalira prikaz. Tokom igre prikazuju se tokeni, combo i poeni; trajanje se vidi na završnom rezultatu. Strelica, oblik lasera i tekstualni signali pomažu da se stanje razume i bez oslanjanja samo na boju.
 - **Kontrola.** Cela zona igre prima dodir. `pointerdown` hvata prst, `pointerup` pušta, a `pointercancel` ili gubitak fokusa prekida držanje i pauzira rundu ako ekran više nije aktivan. Po povratku nastavi na jasan dodir uz očišćeno stanje kontrole. `Space` je ista kontrola za laptop i razvoj.
 - **Završni ekran.** Skor, lični rekord na uređaju, maksimalni combo, oznaka **Ušteda tokena u igri**, status slanja, **Igraj ponovo** i **Rekordi**. Dva kratka linka vode na JetBrains Student Pack i JetBrains Air.
 - **Rekordi.** Prikaz Top 10 za aktivnu tablu štanda. Ako mreža ne radi, prikazati poslednju sačuvanu tabelu sa oznakom **Poslednji dostupni rekordi**, ili reći da će rekordi biti dostupni kad se vrati veza.
@@ -82,7 +82,7 @@ Jedan prelaz za prvi demo izgleda ovako. Agent uđe u domet IntelliJ-a → igra�
 |---|---|---|
 | **0. Zajednički start** | Angular CLI projekat, Express kostur, zajednički tipovi, komande `npm run dev`, `npm run build` i `npm start`. Odvojene grane `game`, `app` i `scores`. | Svako može da klonira repo, instalira zavisnosti i pokrene svoj deo. |
 | **1. Prvi igrivi prelaz** | Tri čvora, placeholder grafika, orbitiranje i puštanje, `Space` i dodir. Član za API paralelno prihvata probni rezultat. | Igrač može da poveže IntelliJ → PyCharm → DataGrip na laptopu i telefonu. |
-| **2. Cela solo runda** | Dovršiti stazu, tajmer, tokene, combo, Token Cache i završni ekran. | Možeš da odigraš 50 sekundi, dobiješ rezultat i ponoviš rundu. |
+| **2. Cela solo runda** | Dovršiti stazu, potrošnju tokena, combo, Token Cache i završni ekran. | Tipična runda traje oko 30 sekundi i završava se kada se rezervoar isprazni; rezultat se odmah prikaže i runda može da se ponovi. |
 | **3. Rang-lista i offline** | Povezati stvarni payload sa API-jem, IndexedDB red čekanja i produkcioni PWA build. Pripremiti HTTPS link. | Offline runda se odigra posle osvežavanja. Rezultat se kasnije pojavi na drugom uređaju tačno jednom. |
 | **4. Priprema prezentacije** | Dodati štit i Halucinacije ako je osnovni demo stabilan. Doterati tutorial i kontrast. Proveriti QR, tablete, restart i linkove na rezultatu. | Osoba koja prvi put vidi igru može sama da pokrene rundu, napravi prvi prelaz i pročita rezultat. |
 

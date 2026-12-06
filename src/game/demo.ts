@@ -33,7 +33,7 @@ function showPower(id: string, text: string): void {
 
 function update(game: Game, paused: boolean): void {
   const snapshot = getSnapshot(game);
-  show('time', Math.ceil(snapshot.remainingSeconds) + ' s');
+  show('time', Math.floor(snapshot.elapsedSeconds) + ' s');
   const tokens = Math.ceil(snapshot.tokens);
   show('tokens', String(tokens));
   if (tokenMeter.value !== tokens) tokenMeter.value = tokens;
@@ -64,7 +64,7 @@ function update(game: Game, paused: boolean): void {
   const action = finished ? 'Igraj ponovo' : snapshot.elapsedSeconds > 0 ? 'Nastavi' : 'Igraj';
   if (button.textContent !== action) button.textContent = action;
   if (finished) {
-    show('status', finished.reason === 'time' ? `Isteklo je ${finished.durationMs / 1000} sekundi.` : 'Potrošeni su svi tokeni.');
+    show('status', 'Potrošeni su svi tokeni.');
     show('metrics', `${finished.score} poena · Najbolji combo ×${finished.bestCombo} · ${(finished.durationMs / 1000).toFixed(1)} s · Ušteda preko Air-a ${finished.savingsPct}%`);
     return;
   }

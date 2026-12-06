@@ -1,6 +1,5 @@
 <section class="game-view">
   <div class="game-hud" aria-live="polite">
-    <div class="hud-stat"><span>VREME</span><strong>{{ remainingTime() }}</strong></div>
     <div class="hud-stat score-stat"><span>POENI</span><strong>{{ snapshot()?.score ?? 0 }}</strong></div>
     <div class="hud-stat combo-stat"><span>COMBO</span><strong>×{{ snapshot()?.combo ?? 0 }}</strong></div>
     <div class="hud-stat token-stat"><span>TOKENI</span><strong>{{ (snapshot()?.tokens ?? 100) | number:'1.0-0' }}<small> / 100</small></strong></div>
@@ -32,6 +31,5 @@
 
   <footer class="game-controls">
     <span><kbd>SPACE</kbd> DRŽI · PUSTI DA SLETIŠ</span>
-    <span>TOUCH READY <i></i></span>
   </footer>
 </section>
