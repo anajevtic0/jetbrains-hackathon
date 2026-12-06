@@ -192,8 +192,7 @@ app-root {
   }
 
   .shell.game-mode app-game-screen .game-hud,
-  .shell.game-mode app-game-screen .token-meter,
-  .shell.game-mode app-game-screen .game-controls { position: absolute; z-index: 2; }
+  .shell.game-mode app-game-screen .token-meter { position: absolute; z-index: 2; }
 
   .shell.game-mode app-game-screen .game-hud {
     top: max(8px, env(safe-area-inset-top));
@@ -219,15 +218,6 @@ app-root {
 
   .shell.game-mode app-game-screen .canvas-frame { position: absolute; inset: 0; border: 0; border-radius: 0; box-shadow: none; }
   .shell.game-mode app-game-screen canvas { width: 100%; height: 100%; min-height: 0; }
-
-  .shell.game-mode app-game-screen .game-controls {
-    right: 12px;
-    bottom: max(8px, env(safe-area-inset-bottom));
-    left: 12px;
-    justify-content: flex-end;
-    padding: 8px;
-    text-shadow: 0 1px 5px #000;
-  }
 
   .shell.game-mode app-game-screen .rotate-prompt { display: none; }
 }

@@ -87,6 +87,8 @@ describe('App', () => {
     expect(gameScreen?.querySelector('.game-hud')?.textContent).toContain('COMBO');
     expect(gameScreen?.querySelector('.game-hud')?.textContent).toContain('TOKENI');
     expect(gameScreen?.textContent).not.toContain('TOUCH READY');
+    expect(gameScreen?.querySelector('.game-controls')).toBeNull();
+    expect(gameScreen?.textContent).not.toContain('DRŽI · PUSTI DA SLETIŠ');
 
     fixture.destroy();
   });
