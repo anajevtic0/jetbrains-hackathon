@@ -42,6 +42,7 @@ export class App {
   ];
 
   protected showAgentSelection(): void {
+    void this.enterMobileGameMode();
     this.screen.set('agents');
   }
 
@@ -55,11 +56,13 @@ export class App {
   }
 
   protected finishRound(result: RoundResult): void {
+    this.exitMobileGameMode();
     this.result.set(result);
     this.screen.set('result');
   }
 
   protected showHome(): void {
+    if (this.screen() !== 'agents') this.exitMobileGameMode();
     this.screen.set('home');
   }
 
@@ -82,5 +85,25 @@ export class App {
 
   protected formatRank(index: number): string {
     return String(index + 1).padStart(2, '0');
+  }
+
+  private async enterMobileGameMode(): Promise<void> {
+    if (typeof window.matchMedia !== 'function' || !window.matchMedia('(pointer: coarse)').matches) return;
+
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    } catch {}
+
+    try {
+      await window.screen.orientation?.lock('landscape');
+    } catch {}
+  }
+
+  private exitMobileGameMode(): void {
+    try {
+      window.screen.orientation?.unlock();
+    } catch {}
+
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   }
 }

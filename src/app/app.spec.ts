@@ -20,8 +20,15 @@ describe('App', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Leti kroz');
-    expect(compiled.textContent).toContain('Započni rundu');
+    expect(compiled.querySelector('.arcade-title')?.textContent).toContain('SLINGSHOT');
+    expect(compiled.querySelector('.home-kicker')?.textContent).toContain('JETBRAINS ARCADE');
+    expect(compiled.querySelector('.button-primary')?.textContent).toContain('Započni rundu');
+    expect(compiled.querySelector('.hero-art')).not.toBeNull();
+    expect(compiled.querySelector('.home-meta')?.textContent).toContain('SISTEM SPREMAN');
+    expect(compiled.querySelector('.topbar')).toBeNull();
+    expect(compiled.querySelector('.hero-description')).toBeNull();
+    expect(compiled.querySelector('.home-bottom')).toBeNull();
+    expect(compiled.querySelectorAll('.home-view button').length).toBe(1);
   });
 
   it('opens agent selection from the home screen', async () => {
@@ -43,9 +50,7 @@ describe('App', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const recordsButton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.button-quiet');
-    expect(recordsButton).not.toBeNull();
-    recordsButton?.click();
+    (fixture.componentInstance as unknown as { showLeaderboard: () => void }).showLeaderboard();
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('kodee-2741');
