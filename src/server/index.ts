@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync } from 'node:fs';
-import { dirname, extname, join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import express from 'express';
+import { createApp } from './app.ts';
 
 const development = process.argv.includes('--development');
 const host = process.env['HOST'] ?? '127.0.0.1';
@@ -19,28 +19,7 @@ if (dbPath !== ':memory:') {
   mkdirSync(dirname(dbPath), { recursive: true });
 }
 const database = new DatabaseSync(dbPath);
-const databaseCheck = database.prepare('PRAGMA user_version');
-const app = express();
-
-app.disable('x-powered-by');
-app.get('/api/health', (_req, res) => {
-  databaseCheck.get();
-  res.json({ status: 'ok' });
-});
-app.use('/api', (_req, res) => {
-  res.status(404).json({ error: 'Not found' });
-});
-
-if (!development) {
-  app.use(express.static(browserDir));
-  app.get('/{*path}', (req, res, next) => {
-    if (!extname(req.path) && req.accepts('html')) {
-      res.sendFile(indexFile);
-    } else {
-      next();
-    }
-  });
-}
+const app = createApp({ database, development, browserDir });
 
 const server = app.listen(port, host, (error) => {
   if (error) {

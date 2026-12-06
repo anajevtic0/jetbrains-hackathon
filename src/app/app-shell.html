@@ -2,7 +2,8 @@
   class="shell"
   [class.home-mode]="screen() === 'home'"
   [class.agent-mode]="screen() === 'agents'"
-  [class.game-mode]="screen() === 'game'">
+  [class.game-mode]="screen() === 'game'"
+  [class.result-mode]="screen() === 'result'">
   @if (screen() !== 'home') {
     <header class="topbar">
       <button class="brand" type="button" aria-label="Air Slingshot — početna" (click)="showHome()">
@@ -10,7 +11,10 @@
         <span>air<span class="brand-accent">slingshot</span></span>
       </button>
       <div class="topbar-right">
-        <span class="connection-state"><span class="connection-dot"></span> LOKALNI DEMO</span>
+        <span class="connection-state">
+          <span class="connection-dot" [class.is-offline]="scores.source() !== 'live'"></span>
+          {{ scores.source() === 'live' ? 'ONLINE' : 'OFFLINE KEŠ' }}
+        </span>
         <button class="icon-button" type="button" aria-label="Nazad na početnu" (click)="showHome()">↗</button>
       </div>
     </header>
@@ -46,37 +50,34 @@
   } @else if (screen() === 'game') {
     <app-game-screen [agent]="selectedAgent()" (roundComplete)="finishRound($event)" />
   } @else if (screen() === 'result') {
-    <section class="result-view view-card">
-      <p class="eyebrow"><span>RUN COMPLETE</span> · DOBAR LET</p>
-      <h1>Runda je <span>završena.</span></h1>
-      @if (result(); as finalResult) {
-        <div class="result-score"><strong>{{ finalResult.score }}</strong><span>POENA</span></div>
-        <div class="result-stats">
-          <div><span>VREME U IGRI</span><strong>{{ formatDuration(finalResult.durationMs) }}</strong></div>
-          <div><span>NAJBOLJI COMBO</span><strong>×{{ finalResult.bestCombo }}</strong></div>
-          <div><span>UŠTEDA TOKENA U IGRI</span><strong>{{ finalResult.savingsPct }}%</strong></div>
-        </div>
-        <p class="demo-note">Rezultat je prikazan odmah. Čuvanje i sinhronizacija rezultata biće dodati u scores etapi.</p>
-      }
-      <div class="result-actions">
-        <button class="button button-primary" type="button" (click)="playAgain()">Igraj ponovo <span aria-hidden="true">↗</span></button>
-        <button class="button button-quiet" type="button" (click)="showLeaderboard()">Rekordi</button>
-        <button class="text-button" type="button" (click)="showHome()">Na početnu</button>
-      </div>
-    </section>
+    @if (result(); as finalResult) {
+      <app-end-screen
+        [result]="finalResult"
+        (playAgain)="playAgain()"
+        (goHome)="showHome()" />
+    }
   } @else {
     <section class="leaderboard-view view-card">
       <button class="back-link" type="button" (click)="showHome()">← Početna</button>
-      <p class="eyebrow"><span>HALL OF FLIGHT</span> · BOOTH DEMO</p>
+      <p class="eyebrow"><span>HALL OF FLIGHT</span> · TOP 10</p>
       <h1>Tabla <span>rekorda.</span></h1>
-      <p class="section-description">Probni prikaz Top rezultata — prava rang-lista se povezuje u sledećoj etapi.</p>
-      <div class="leaderboard-table" role="table" aria-label="Probni rekordi">
-        <div class="leaderboard-row leaderboard-heading" role="row"><span>#</span><span>IGRAČ</span><span>AGENT</span><span>COMBO</span><span>SKOR</span></div>
-        @for (entry of demoScores; track entry.nickname; let index = $index) {
-          <div class="leaderboard-row" role="row"><span class="rank">{{ formatRank(index) }}</span><strong>{{ entry.nickname }}</strong><span>{{ entry.agent }}</span><span>×{{ entry.combo }}</span><b>{{ entry.score }}</b></div>
+      <p class="section-description">
+        @if (scores.source() === 'cached') {
+          Poslednji dostupni rekordi (offline keš).
+        } @else if (scores.source() === 'empty') {
+          Rekordi će biti dostupni čim se upiše prvi rezultat ili se vrati veza.
+        } @else {
+          Najboljih 10 rezultata sa aktivne table.
+        }
+      </p>
+      <div class="leaderboard-table" role="table" aria-label="Rekordi">
+        <div class="leaderboard-row leaderboard-heading" role="row"><span>#</span><span>NICKNAME</span><span>SCORE</span></div>
+        @for (entry of scores.entries(); track entry.runId; let index = $index) {
+          <div class="leaderboard-row" role="row"><span class="rank">{{ formatRank(index) }}</span><strong>{{ entry.nickname }}</strong><b>{{ entry.score }}</b></div>
+        } @empty {
+          <div class="leaderboard-empty">Još nema upisanih rezultata.</div>
         }
       </div>
-      <p class="demo-note">Ovo su lokalni primeri, ne podaci sa servera.</p>
       <button class="button button-primary" type="button" (click)="showAgentSelection()">Pokreni rundu <span aria-hidden="true">→</span></button>
     </section>
   }

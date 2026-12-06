@@ -1,8 +1,11 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { agents, type AgentId, type RoundResult } from '../game';
+import { DEFAULT_BOARD_ID } from '../protocol';
 import { AgentAvatarComponent } from './agent-avatar';
 import { AttractCanvasComponent } from './attract-canvas';
 import { GameScreenComponent } from './game-screen';
+import { EndScreenComponent } from './scores/end-screen';
+import { ScoresService } from './scores/scores.service';
 
 type Screen = 'home' | 'agents' | 'game' | 'result' | 'leaderboard';
 
@@ -12,19 +15,13 @@ interface AgentOption {
   color: string;
 }
 
-interface DemoScore {
-  nickname: string;
-  agent: string;
-  score: number;
-  combo: number;
-}
-
 @Component({
-  imports: [AgentAvatarComponent, AttractCanvasComponent, GameScreenComponent],
+  imports: [AgentAvatarComponent, AttractCanvasComponent, EndScreenComponent, GameScreenComponent],
   selector: 'app-root',
   templateUrl: './app-shell.html',
 })
 export class App {
+  protected readonly scores = inject(ScoresService);
   protected readonly screen = signal<Screen>('home');
   protected readonly selectedAgent = signal<AgentId>('gpt');
   protected readonly result = signal<RoundResult | null>(null);
@@ -33,13 +30,6 @@ export class App {
     name: agents[id].name,
     color: agents[id].color,
   }));
-  protected readonly demoScores: DemoScore[] = [
-    { nickname: 'kodee-2741', agent: 'Claude', score: 1840, combo: 7 },
-    { nickname: 'bug-hunter', agent: 'GPT', score: 1520, combo: 5 },
-    { nickname: 'air-runner', agent: 'Gemini', score: 1260, combo: 4 },
-    { nickname: 'pixel-pilot', agent: 'GPT', score: 980, combo: 3 },
-    { nickname: 'fast-build', agent: 'Claude', score: 760, combo: 2 },
-  ];
 
   protected showAgentSelection(): void {
     void this.enterMobileGameMode();
@@ -65,6 +55,7 @@ export class App {
 
   protected showLeaderboard(): void {
     this.screen.set('leaderboard');
+    void this.scores.loadLeaderboard(DEFAULT_BOARD_ID);
   }
 
   protected playAgain(): void {

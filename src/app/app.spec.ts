@@ -66,7 +66,7 @@ describe('App', () => {
     expect(app.selectedAgent()).toBe(chosenAgent);
   });
 
-  it('shows the game HUD at the top without the old game header', async () => {
+  it('shows transparent game stats and a token fuse on the canvas', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const app = fixture.componentInstance as unknown as {
@@ -79,13 +79,17 @@ describe('App', () => {
     fixture.detectChanges();
 
     const gameScreen = (fixture.nativeElement as HTMLElement).querySelector('app-game-screen');
+    const hud = gameScreen?.querySelector('.game-hud');
     expect(gameScreen?.querySelector('.game-header')).toBeNull();
-    expect(gameScreen?.querySelector('.game-view')?.firstElementChild?.classList.contains('game-hud')).toBe(true);
+    expect(hud?.parentElement?.classList.contains('canvas-frame')).toBe(true);
     expect(gameScreen?.querySelectorAll('.game-hud .hud-stat').length).toBe(3);
-    expect(gameScreen?.querySelector('.game-hud')?.textContent).not.toContain('VREME');
-    expect(gameScreen?.querySelector('.game-hud')?.textContent).toContain('POENI');
-    expect(gameScreen?.querySelector('.game-hud')?.textContent).toContain('COMBO');
-    expect(gameScreen?.querySelector('.game-hud')?.textContent).toContain('TOKENI');
+    expect(hud?.querySelector('.score-stat')?.textContent).toContain('POENI');
+    expect(hud?.querySelector('.combo-stat')?.textContent).toContain('COMBO');
+    expect(hud?.querySelector('.token-stat')?.textContent).toContain('TOKENI');
+    const tokenFuse = gameScreen?.querySelector<HTMLElement>('.token-fuse');
+    expect(tokenFuse?.getAttribute('role')).toBe('progressbar');
+    expect(tokenFuse?.getAttribute('aria-valuenow')).toBe('100');
+    expect(tokenFuse?.querySelector('span')?.style.width).toBe('100%');
     expect(gameScreen?.textContent).not.toContain('TOUCH READY');
     expect(gameScreen?.querySelector('.game-controls')).toBeNull();
     expect(gameScreen?.textContent).not.toContain('DRŽI · PUSTI DA SLETIŠ');
@@ -93,15 +97,51 @@ describe('App', () => {
     fixture.destroy();
   });
 
-  it('shows the local demo leaderboard', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    fixture.detectChanges();
+  it('renders the two-column end screen with student CTA and nickname+score leaderboard', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          boardId: 'booth-day-1',
+          entries: [
+            { runId: '11111111-1111-4111-8111-111111111111', nickname: 'kodee-2741', score: 1840, createdAt: '2026-12-06T08:00:00.000Z' },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
 
-    (fixture.componentInstance as unknown as { showLeaderboard: () => void }).showLeaderboard();
-    fixture.detectChanges();
+    try {
+      const fixture = TestBed.createComponent(App);
+      await fixture.whenStable();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('kodee-2741');
-    expect(fixture.nativeElement.querySelectorAll('.leaderboard-row').length).toBe(6);
+      (fixture.componentInstance as unknown as {
+        finishRound: (r: { trackId: string; score: number; bestCombo: number; durationMs: number; savingsPct: number; reason: 'tokens' }) => void;
+      }).finishRound({
+        trackId: 'air-runner-v4',
+        score: 1450,
+        bestCombo: 5,
+        durationMs: 28000,
+        savingsPct: 52,
+        reason: 'tokens',
+      });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('app-end-screen')).not.toBeNull();
+      expect(el.querySelectorAll('.end-column').length).toBe(2);
+      expect(el.textContent).toContain('52%');
+      expect(el.querySelector<HTMLAnchorElement>('.student-cta')?.href).toContain('jetbrains.com/academy/student-pack');
+      expect(el.querySelector('#player-nickname')).not.toBeNull();
+
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(el.textContent).toContain('kodee-2741');
+        expect(el.textContent).toContain('1840');
+      });
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });

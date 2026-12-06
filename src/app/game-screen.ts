@@ -35,7 +35,7 @@ export class GameScreenComponent implements AfterViewInit, OnDestroy {
     this.gameController?.destroy();
   }
 
-  protected tokenWidth(): string {
-    return `${Math.max(0, Math.min(100, this.snapshot()?.tokens ?? 100))}%`;
+  protected tokenPercentage(): number {
+    return Math.max(0, Math.min(100, this.snapshot()?.tokens ?? 100));
   }
 }
