@@ -1,9 +1,10 @@
 import {
-  createGame, getGroundY, getObstacleBounds, getReleaseWindow, getSnapshot, idePowers, itemStyles,
+  createGame, getGroundY, getObstacleBounds, getReleaseWindow, getSnapshot, idePowers, itemStyles, soloTrack,
   MAGNET_RANGE, PLAYER_HEIGHT, RELEASE_ANGLE, setHold, step,
   type AgentId, type Game, type GameNode, type GameSnapshot, type GameTrack, type IdeName,
   type Obstacle, type Pickup, type Platform, type Vec2,
 } from './engine';
+import { ATTRACT_STEP_SECONDS, stepAttractGame } from './attract';
 import { backdropGround, getBackdropLayers } from './backdrop';
 import { drawAgentSprite, getAgentFrame } from './agent-art';
 
@@ -725,6 +726,68 @@ export function drawGame(canvas: HTMLCanvasElement, game: Game): void {
   drawAirLabels(ctx, game, snapshot, nodes, camera, cameraY, width, refill);
   ctx.restore();
   ctx.restore();
+}
+
+export function mountAttractMode(canvas: HTMLCanvasElement): () => void {
+  const document = canvas.ownerDocument;
+  const view = document.defaultView;
+  if (!view) return () => undefined;
+
+  const motionPreference = view.matchMedia('(prefers-reduced-motion: reduce)');
+  let game = createGame(soloTrack);
+  let frameId: number | null = null;
+  let lastFrame = 0;
+  let accumulator = 0;
+  let destroyed = false;
+
+  canvas.width = BUFFER_WIDTH;
+  canvas.height = BUFFER_HEIGHT;
+
+  function draw(): void {
+    drawGame(canvas, game);
+  }
+
+  function frame(time: number): void {
+    frameId = null;
+    if (destroyed || document.hidden || motionPreference.matches) return;
+
+    if (lastFrame) accumulator += Math.min((time - lastFrame) / 1000, 0.1);
+    lastFrame = time;
+    while (accumulator >= ATTRACT_STEP_SECONDS) {
+      stepAttractGame(game);
+      accumulator -= ATTRACT_STEP_SECONDS;
+      if (game.result) game = createGame(soloTrack);
+    }
+
+    draw();
+    frameId = view!.requestAnimationFrame(frame);
+  }
+
+  function stop(): void {
+    if (frameId !== null) view!.cancelAnimationFrame(frameId);
+    frameId = null;
+    lastFrame = 0;
+    accumulator = 0;
+  }
+
+  function syncPlayback(): void {
+    stop();
+    draw();
+    if (!destroyed && !document.hidden && !motionPreference.matches) {
+      frameId = view!.requestAnimationFrame(frame);
+    }
+  }
+
+  document.addEventListener('visibilitychange', syncPlayback);
+  motionPreference.addEventListener('change', syncPlayback);
+  syncPlayback();
+
+  return () => {
+    destroyed = true;
+    stop();
+    document.removeEventListener('visibilitychange', syncPlayback);
+    motionPreference.removeEventListener('change', syncPlayback);
+  };
 }
 
 export function mountGame(

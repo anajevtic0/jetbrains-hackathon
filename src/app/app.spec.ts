@@ -23,7 +23,7 @@ describe('App', () => {
     expect(compiled.querySelector('.arcade-title')?.textContent).toContain('SLINGSHOT');
     expect(compiled.querySelector('.home-kicker')?.textContent).toContain('JETBRAINS ARCADE');
     expect(compiled.querySelector('.button-primary')?.textContent).toContain('Započni rundu');
-    expect(compiled.querySelector('.hero-art')).not.toBeNull();
+    expect(compiled.querySelector('app-attract-canvas canvas')).not.toBeNull();
     expect(compiled.querySelector('.home-meta')?.textContent).toContain('SISTEM SPREMAN');
     expect(compiled.querySelector('.topbar')).toBeNull();
     expect(compiled.querySelector('.hero-description')).toBeNull();

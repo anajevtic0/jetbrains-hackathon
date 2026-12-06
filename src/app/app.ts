@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { agents, type AgentId, type RoundResult } from '../game';
+import { AttractCanvasComponent } from './attract-canvas';
 import { GameScreenComponent } from './game-screen';
 
 type Screen = 'home' | 'agents' | 'game' | 'result' | 'leaderboard';
@@ -21,7 +22,7 @@ interface DemoScore {
 }
 
 @Component({
-  imports: [GameScreenComponent],
+  imports: [AttractCanvasComponent, GameScreenComponent],
   selector: 'app-root',
   templateUrl: './app-shell.html',
 })

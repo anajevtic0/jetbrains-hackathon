@@ -18,18 +18,7 @@
 
   @if (screen() === 'home') {
     <section class="home-view">
-      <div class="hero-art" aria-hidden="true">
-        <div class="art-grid"></div>
-        <div class="orbit orbit-outer"></div>
-        <div class="orbit orbit-inner"></div>
-        <div class="flight-path"><span></span><span></span><span></span></div>
-        <div class="ide-node node-intellij"><span>IJ</span><small>IntelliJ</small></div>
-        <div class="ide-node node-pycharm"><span>PY</span><small>PyCharm</small></div>
-        <div class="agent-orb"><span class="agent-visor"></span><span class="agent-glow"></span></div>
-        <div class="art-label label-combo"><span>↗</span> COMBO READY</div>
-        <div class="art-label label-token"><span>◈</span> 100 TOKENS</div>
-        <div class="art-coordinate">x: 02.84 &nbsp; y: 01.12<br />AIR LINK: STABLE</div>
-      </div>
+      <app-attract-canvas aria-hidden="true" />
 
       <div class="hero-copy">
         <p class="home-kicker"><span>JETBRAINS ARCADE</span><b>DEMO 001</b></p>
