@@ -1,10 +1,4 @@
 <section class="game-view">
-  <header class="game-header">
-    <button class="game-back" type="button" aria-label="Napusti rundu" (click)="leave.emit()">← <span>IZLAZ</span></button>
-    <div class="game-title"><span class="live-dot"></span> RUN IN PROGRESS <b>{{ agentName() }}</b></div>
-    <span class="game-track">TRACK // {{ track.id }}</span>
-  </header>
-
   <div class="game-hud" aria-live="polite">
     <div class="hud-stat"><span>VREME</span><strong>{{ remainingTime() }}</strong></div>
     <div class="hud-stat score-stat"><span>POENI</span><strong>{{ snapshot()?.score ?? 0 }}</strong></div>

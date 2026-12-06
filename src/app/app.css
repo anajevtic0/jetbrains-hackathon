@@ -217,20 +217,12 @@ app-root {
     -webkit-tap-highlight-color: transparent;
   }
 
-  .shell.game-mode app-game-screen .game-header,
   .shell.game-mode app-game-screen .game-hud,
   .shell.game-mode app-game-screen .token-meter,
   .shell.game-mode app-game-screen .game-controls { position: absolute; z-index: 2; }
 
-  .shell.game-mode app-game-screen .game-header {
-    top: max(8px, env(safe-area-inset-top));
-    right: 14px;
-    left: 14px;
-    margin: 0;
-  }
-
   .shell.game-mode app-game-screen .game-hud {
-    top: calc(max(8px, env(safe-area-inset-top)) + 42px);
+    top: max(8px, env(safe-area-inset-top));
     right: 12px;
     left: 12px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -245,7 +237,7 @@ app-root {
   .shell.game-mode app-game-screen .hud-stat small { font-size: 9px; }
 
   .shell.game-mode app-game-screen .token-meter {
-    top: calc(max(8px, env(safe-area-inset-top)) + 102px);
+    top: calc(max(8px, env(safe-area-inset-top)) + 60px);
     right: 12px;
     left: 12px;
     margin: 0;

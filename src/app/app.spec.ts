@@ -45,6 +45,30 @@ describe('App', () => {
     expect(fixture.nativeElement.querySelectorAll('[role="radio"]').length).toBe(3);
   });
 
+  it('shows the game HUD at the top without the old game header', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const app = fixture.componentInstance as unknown as {
+      showAgentSelection: () => void;
+      startGame: () => void;
+    };
+
+    app.showAgentSelection();
+    app.startGame();
+    fixture.detectChanges();
+
+    const gameScreen = (fixture.nativeElement as HTMLElement).querySelector('app-game-screen');
+    expect(gameScreen?.querySelector('.game-header')).toBeNull();
+    expect(gameScreen?.querySelector('.game-view')?.firstElementChild?.classList.contains('game-hud')).toBe(true);
+    expect(gameScreen?.querySelectorAll('.game-hud .hud-stat').length).toBe(4);
+    expect(gameScreen?.querySelector('.game-hud')?.textContent).toContain('VREME');
+    expect(gameScreen?.querySelector('.game-hud')?.textContent).toContain('POENI');
+    expect(gameScreen?.querySelector('.game-hud')?.textContent).toContain('COMBO');
+    expect(gameScreen?.querySelector('.game-hud')?.textContent).toContain('TOKENI');
+
+    fixture.destroy();
+  });
+
   it('shows the local demo leaderboard', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();

@@ -1,6 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild, signal } from '@angular/core';
-import { agents, getSnapshot, mountGame, soloTrack, type AgentId, type GameSnapshot, type RoundResult } from '../game';
+import { getSnapshot, mountGame, soloTrack, type AgentId, type GameSnapshot, type RoundResult } from '../game';
 
 @Component({
   imports: [DecimalPipe],
@@ -9,10 +9,8 @@ import { agents, getSnapshot, mountGame, soloTrack, type AgentId, type GameSnaps
   templateUrl: './game-screen.html',
 })
 export class GameScreenComponent implements AfterViewInit, OnDestroy {
-  protected readonly track = soloTrack;
   @Input({ required: true }) agent: AgentId = 'gpt';
   @Output() readonly roundComplete = new EventEmitter<RoundResult>();
-  @Output() readonly leave = new EventEmitter<void>();
   @ViewChild('canvas', { static: true }) private readonly canvas!: ElementRef<HTMLCanvasElement>;
 
   protected readonly snapshot = signal<GameSnapshot | null>(null);
@@ -44,9 +42,5 @@ export class GameScreenComponent implements AfterViewInit, OnDestroy {
 
   protected tokenWidth(): string {
     return `${Math.max(0, Math.min(100, this.snapshot()?.tokens ?? 100))}%`;
-  }
-
-  protected agentName(): string {
-    return agents[this.agent].name;
   }
 }

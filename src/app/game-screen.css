@@ -9,39 +9,12 @@
   padding: clamp(18px, 3vw, 36px) clamp(18px, 5vw, 64px) 28px;
 }
 
-.game-header,
-.game-title,
-.game-back,
 .game-controls {
   display: flex;
   align-items: center;
 }
 
-.game-header {
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 24px;
-  color: #77778f;
-  font: 10px/1.2 var(--font-mono);
-  letter-spacing: .12em;
-}
-
-.game-title { gap: 9px; }
-.game-title b { margin-left: 6px; color: #d7d4ee; font-weight: 500; }
-.live-dot,
 .game-controls i { width: 7px; height: 7px; border-radius: 50%; background: #81f3bf; box-shadow: 0 0 12px #81f3bf99; }
-.game-track { text-align: right; }
-
-.game-back {
-  gap: 8px;
-  padding: 8px 0;
-  border: 0;
-  color: #c2bfd8;
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-}
-.game-back:hover { color: #fff; }
 
 .game-hud {
   display: grid;
@@ -122,8 +95,6 @@ kbd { padding: 4px 6px; border: 1px solid #ffffff28; border-radius: 4px; color: 
 
 @media (max-width: 620px) {
   .game-view { padding-inline: 14px; }
-  .game-header { margin-bottom: 16px; }
-  .game-track { display: none; }
   .game-hud { grid-template-columns: repeat(2, 1fr); }
   .hud-stat { padding: 11px 13px; }
   .hud-stat strong { font-size: 18px; }

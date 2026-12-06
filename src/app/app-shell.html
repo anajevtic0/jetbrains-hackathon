@@ -74,7 +74,7 @@
       </div>
     </section>
   } @else if (screen() === 'game') {
-    <app-game-screen [agent]="selectedAgent()" (roundComplete)="finishRound($event)" (leave)="showHome()" />
+    <app-game-screen [agent]="selectedAgent()" (roundComplete)="finishRound($event)" />
   } @else if (screen() === 'result') {
     <section class="result-view view-card">
       <p class="eyebrow"><span>RUN COMPLETE</span> · DOBAR LET</p>
